@@ -316,7 +316,7 @@ export function UpdateWindow() {
           <button
             type="button"
             onClick={close}
-            aria-label="Close"
+            aria-label={t("common.action.close")}
             className="grid h-6 w-6 place-items-center rounded-[7px] text-ink-faint transition-colors hover:bg-surface hover:text-ink"
           >
             <CloseIcon size={12} />

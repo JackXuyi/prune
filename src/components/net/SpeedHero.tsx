@@ -32,7 +32,7 @@ export function SpeedHero() {
 
   return (
     <section
-      className="grid h-[128px] shrink-0 grid-cols-[minmax(0,1fr)_232px] items-stretch gap-5 rounded-[16px] border border-domain-net/25 bg-gradient-to-br from-domain-net/[0.09] to-transparent bg-surface-raised px-[18px] py-3"
+      className="grid h-auto min-h-[128px] shrink-0 grid-cols-1 items-stretch gap-5 rounded-[16px] border border-domain-net/25 bg-gradient-to-br from-domain-net/[0.09] to-transparent bg-surface-raised px-[18px] py-3 board-md:h-[128px] board-md:grid-cols-[minmax(0,1fr)_232px]"
       title={t("net.speed.gigabit")}
     >
       {/* 左：主读数 + 构成条 + 图例 */}

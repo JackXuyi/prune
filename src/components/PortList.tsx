@@ -3,7 +3,9 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRightIcon } from "./icons";
 import { Btn } from "./primitives";
 import { EmptyState } from "./EmptyArt";
-import { PORT_ROW_COLS, PortRow } from "./ports/PortRow";
+import { Alert } from "./ui/alert";
+import { SkeletonRow } from "./ui/skeleton";
+import { PORT_COL_PROJECT, PORT_ROW_COLS, PortRow } from "./ports/PortRow";
 import { PortsHero } from "./ports/PortsHero";
 import { PortsRibbon } from "./ports/PortsRibbon";
 import { formatClock } from "../lib/format";
@@ -95,21 +97,48 @@ export function PortBoard({
           value={query}
           onChange={(e) => setQuery(e.target.value)}
           placeholder={t("ports.searchPlaceholder")}
+          aria-label={t("ports.searchPlaceholder")}
+          name="port-search"
+          autoComplete="off"
           spellCheck={false}
-          className="ml-auto h-[27px] w-[200px] rounded-lg border border-hairline bg-surface-sunk px-2.5 text-[11px] text-ink placeholder:text-ink-faint focus:border-accent/50 focus:outline-none"
+          className="ml-auto h-[27px] w-[min(200px,42vw)] rounded-lg border border-hairline bg-surface-sunk px-2.5 text-[11px] text-ink placeholder:text-ink-faint focus:border-accent/50 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
         />
       </div>
 
       {error ? (
-        <p className="shrink-0 rounded-lg bg-danger/[0.08] px-3 py-2 text-[11px] text-danger">
+        <Alert
+          tone="danger"
+          className="shrink-0"
+          onRetry={() => void refresh()}
+        >
           {error}
-        </p>
+        </Alert>
       ) : null}
 
       {loading && !snapshot ? (
-        <p className="mt-4 text-[11px] text-ink-faint">{t("ports.scanning")}</p>
+        <div
+          className="mt-2 flex flex-col gap-0.5"
+          role="status"
+          aria-busy="true"
+          aria-label={t("ports.scanning")}
+        >
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+          <SkeletonRow />
+        </div>
       ) : !snapshot ? (
-        <p className="mt-4 text-[11px] text-ink-faint">{t("ports.emptyNeverScanned")}</p>
+        <EmptyState
+          art="scan"
+          title={t("ports.emptyNeverScanned")}
+          description={t("common.state.notScannedHint")}
+          action={
+            <Btn variant="primary" onClick={() => void refresh()} loading={loading}>
+              {t("common.action.scanNow")}
+            </Btn>
+          }
+        />
       ) : (
         <>
           {/* ① 状态带 + ② Hero：首屏读数区（一屏装下，不滚动；变长内容在下方整页滚动） */}
@@ -197,7 +226,7 @@ export function PortBoard({
                 <span>{t("ports.col.port")}</span>
                 <span>{t("ports.col.exposure")}</span>
                 <span>{t("ports.col.process")}</span>
-                <span>{t("ports.col.project")}</span>
+                <span className={PORT_COL_PROJECT}>{t("ports.col.project")}</span>
                 <span className="text-right">{t("ports.col.conns")}</span>
               </div>
               <ul>

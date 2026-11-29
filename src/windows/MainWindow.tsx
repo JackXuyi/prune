@@ -27,6 +27,8 @@ import {
   RefreshIcon,
 } from "../components/icons";
 import { Badge, CompareBar, ToastHost } from "../components/primitives";
+import { Alert } from "../components/ui/alert";
+import { SkeletonRow } from "../components/ui/skeleton";
 import type { I18n } from "../i18n";
 import { useI18n } from "../i18n/store";
 import type { NoParamKey } from "../i18n/types";
@@ -420,7 +422,9 @@ export function MainWindow() {
             <span className="text-[13.5px] font-semibold tracking-tight whitespace-nowrap">
               {t(TAB_LABEL[tab])}
             </span>
-            <span className="truncate text-[10.5px] text-ink-faint">{t(TAB_HINT[tab])}</span>
+            <span className="hidden truncate text-[10.5px] text-ink-faint board-sm:inline">
+              {t(TAB_HINT[tab])}
+            </span>
           </div>
           <div className="flex-1" />
           {/* 下钻返回（UX v3 §4.2）：所有跨页跳转必须可一键回来源 */}
@@ -471,30 +475,16 @@ export function MainWindow() {
         {/* 全局错误条（spec §6.1）：贴边 32px，只留最高优先级一条；
             同一时刻多条错误时 store 只暴露一个 error，所以这里天然单一。 */}
         {error && error !== errorMuted ? (
-          <div className="flex h-8 shrink-0 items-center gap-2 border-b border-danger/25 bg-danger/10 px-[18px] text-[10.5px] text-danger">
-            <svg width="12" height="12" viewBox="0 0 12 12" fill="none" aria-hidden className="shrink-0">
-              <path d="M6 1.6 L11 10.4 H1 Z" stroke="currentColor" strokeWidth="1.1" strokeLinejoin="round" />
-              <path d="M6 4.7 v2.4" stroke="currentColor" strokeWidth="1.1" strokeLinecap="round" />
-              <circle cx="6" cy="9" r="0.6" fill="currentColor" />
-            </svg>
-            <span className="min-w-0 flex-1 truncate" title={error}>
+          <Alert
+            tone="danger"
+            className="shrink-0 rounded-none border-x-0 border-t-0 px-[18px] py-1.5 text-[10.5px]"
+            onRetry={onRefresh}
+            onDismiss={() => setErrorMuted(error)}
+          >
+            <span className="block truncate" title={error}>
               {error}
             </span>
-            <button
-              type="button"
-              onClick={onRefresh}
-              className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] font-medium transition-colors hover:bg-danger/15"
-            >
-              {t("common.action.retry")}
-            </button>
-            <button
-              type="button"
-              onClick={() => setErrorMuted(error)}
-              className="shrink-0 rounded px-1.5 py-0.5 text-[10.5px] opacity-70 transition-colors hover:bg-danger/15 hover:opacity-100"
-            >
-              {t("common.action.dismiss")}
-            </button>
-          </div>
+          </Alert>
         ) : null}
 
         {tab === "stats" ? (
@@ -556,7 +546,7 @@ export function MainWindow() {
           // 内存页（eul 重设计 · memory-eul-mockup.html）：左栏家族列表 + 右栏
           //（状态带 → 构成 Hero → 双磁贴 → 泄漏带 → 换出大户；选中进程后为详情）
           <div className="flex min-h-0 flex-1">
-            <aside className="flex w-[300px] shrink-0 flex-col border-r border-hairline bg-surface-sunk">
+            <aside className="flex w-[200px] shrink-0 flex-col border-r border-hairline bg-surface-sunk board-sm:w-[228px] board-md:w-[300px]">
               <div className="flex h-[38px] shrink-0 items-center gap-2 border-b border-hairline-soft px-3">
                 <span className="min-w-0 flex-1 text-[11px] font-medium tracking-wide text-ink-dim">
                   {t("memory.families.title")}
@@ -567,11 +557,23 @@ export function MainWindow() {
                   {families.length}
                 </span>
               </div>
-              <div className="min-h-0 flex-1 overflow-y-auto p-1.5">
+              <div
+                className="min-h-0 flex-1 overflow-y-auto p-1.5"
+                aria-busy={loading && !snapshot}
+              >
                 {loading && !snapshot ? (
-                  <p className="px-2 py-3 text-[11px] text-ink-faint">
-                    {t("common.progress.sampling")}
-                  </p>
+                  <div
+                    role="status"
+                    aria-label={t("common.progress.sampling")}
+                    className="flex flex-col gap-0.5"
+                  >
+                    <SkeletonRow />
+                    <SkeletonRow />
+                    <SkeletonRow />
+                    <SkeletonRow />
+                    <SkeletonRow />
+                    <SkeletonRow />
+                  </div>
                 ) : families.length === 0 ? (
                   <p className="px-2 py-3 text-[11px] text-ink-faint">
                     {t("memory.families.empty")}
@@ -623,7 +625,7 @@ export function MainWindow() {
               role="dialog"
               aria-modal="true"
               aria-label={t("settings.title")}
-              className="absolute left-1/2 top-1/2 flex h-[636px] max-h-[calc(100vh-64px)] w-[780px] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden rounded-[14px] border border-hairline bg-overlay shadow-2xl shadow-black/50"
+              className="absolute left-1/2 top-1/2 flex h-[636px] max-h-[calc(100vh-64px)] w-[min(780px,calc(100vw-32px))] -translate-x-1/2 -translate-y-1/2 flex-col overflow-hidden overscroll-contain rounded-[14px] border border-hairline bg-overlay shadow-float"
               onClick={(e) => e.stopPropagation()}
             >
               <SettingsBoard />

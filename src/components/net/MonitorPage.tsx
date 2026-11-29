@@ -57,7 +57,7 @@ export function MonitorPage({ onOpenResources }: { onOpenResources: () => void }
         </div>
       ) : null}
 
-      <div className="mt-4 grid grid-cols-2 gap-8 border-b border-hairline-soft pb-4">
+      <div className="mt-4 grid grid-cols-1 gap-6 border-b border-hairline-soft pb-4 board-sm:grid-cols-2 board-sm:gap-8">
         <DirectionReading
           arrow="↓"
           label={t("net.down")}

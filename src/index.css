@@ -57,6 +57,15 @@
   --radius-ctl: 7px;
   --radius-pop: 8px;
 
+  /* UI v5 阴影两档：浮层反馈 / 右键菜单（替代散落的 shadow-[…] 魔法值） */
+  --shadow-float: 0 10px 30px rgba(0, 0, 0, 0.5);
+  --shadow-pop: 0 16px 40px rgba(0, 0, 0, 0.55);
+
+  /* 断点（spec §1.2）：主窗 min 720，默认 1000。用 Tailwind v4 --breakpoint-* */
+  --breakpoint-board-sm: 780px;
+  --breakpoint-board-md: 900px;
+  --breakpoint-board-lg: 960px;
+
   --font-sans:
     -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", "PingFang SC",
     sans-serif;
@@ -101,6 +110,8 @@
   /* 与深色主题同名的中性面第一档：面板顶部渐变用，两主题同构 */
   --color-chip-soft: rgba(0, 0, 0, 0.028);
   --color-hatch: rgba(0, 0, 0, 0.14);
+  --shadow-float: 0 10px 28px rgba(15, 23, 32, 0.12);
+  --shadow-pop: 0 14px 36px rgba(15, 23, 32, 0.16);
 }
 
 /* 灵动岛恒定深玻璃（P3）：岛悬浮在壁纸上，底色不随主题翻转，
@@ -127,6 +138,9 @@ body {
   overflow: hidden;
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
+  /* Web Interface Guidelines：桌面触控板避免双击缩放延迟 */
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
 }
 
 *::-webkit-scrollbar {
@@ -134,13 +148,20 @@ body {
   height: 8px;
 }
 
-/* P3 a11y：全局键盘焦点环（WCAG 2.4.7）。
-   放在 @layer base：文本输入框等用 focus:border-accent 做指示的控件，
-   可用工具类 focus:outline-none 覆盖它，避免「环 + 描边」双重指示。 */
+/* P3 a11y：全局键盘焦点环（WCAG 2.4.7）+ 可点击手型。
+   文本输入框等用 focus:border-accent 做指示的控件，
+   可用工具类 focus:outline-none 覆盖环，避免「环 + 描边」双重指示。 */
 @layer base {
   :focus-visible {
     outline: 2px solid color-mix(in srgb, var(--color-accent) 70%, transparent);
     outline-offset: 1px;
+  }
+
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]),
+  [role="tab"]:not([aria-disabled="true"]),
+  [role="menuitem"]:not([aria-disabled="true"]) {
+    cursor: pointer;
   }
 }
 

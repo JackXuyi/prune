@@ -6,6 +6,8 @@ import { LanHero } from "./lan/LanHero";
 import { LanRibbon } from "./lan/LanRibbon";
 import { LanTopology } from "./LanTopology";
 import { ChevronRightIcon } from "./icons";
+import { Btn } from "./primitives";
+import { Alert } from "./ui/alert";
 import { formatClock } from "../lib/format";
 import { useI18n } from "../i18n/store";
 import { phaseText, useLanStore } from "../stores/lanStore";
@@ -144,7 +146,9 @@ export function LanBoard({
   return (
     <div className="flex flex-col gap-[9px]">
       {error ? (
-        <p className="rounded-[10px] bg-danger/[0.08] px-3 py-2 text-[11px] text-danger">{error}</p>
+        <Alert tone="danger" onRetry={() => void scan()}>
+          {error}
+        </Alert>
       ) : null}
       {snapshot.notes.map((n) => (
         <p
@@ -157,8 +161,14 @@ export function LanBoard({
 
       {devices.length === 0 ? (
         <EmptyState
+          art="no-device"
           title={t("lan.empty.noDevicesTitle")}
           note={t("lan.empty.noDevicesNote")}
+          action={
+            <Btn variant="primary" onClick={() => void scan()} loading={scanning}>
+              {t("lan.scan")}
+            </Btn>
+          }
         />
       ) : (
         <>

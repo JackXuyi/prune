@@ -47,7 +47,7 @@ export function DeviceTiles({
         : null;
 
   return (
-    <div className="grid shrink-0 grid-cols-2 gap-2.5">
+    <div className="grid shrink-0 grid-cols-1 gap-2.5 board-sm:grid-cols-2">
       {hasPower ? (
         <PowerTile lowest={lowest!} sources={{ battery, accessories }} hasBattery={hasBattery} />
       ) : null}

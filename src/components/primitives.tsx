@@ -309,7 +309,7 @@ export function Btn({
       title={title}
       onClick={onClick}
       disabled={disabled || loading}
-      className={`inline-flex shrink-0 items-center justify-center gap-1.5 rounded-ctl font-medium whitespace-nowrap transition-all duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 ${btnSize[size]} ${btnVariant[variant]} ${className}`}
+      className={`inline-flex shrink-0 cursor-pointer items-center justify-center gap-1.5 rounded-ctl font-medium whitespace-nowrap transition-[color,background-color,border-color,transform,filter,opacity] duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent active:scale-[0.98] disabled:pointer-events-none disabled:opacity-45 ${btnSize[size]} ${btnVariant[variant]} ${className}`}
     >
       {loading ? <Spinner /> : icon}
       {children}
@@ -451,7 +451,7 @@ export function ToastHost() {
       role="status"
       aria-live="polite"
       key={item.id}
-      className="pointer-events-none fixed bottom-[18px] left-1/2 z-[100] flex -translate-x-1/2 items-center gap-2 overflow-hidden rounded-[9px] border border-hairline bg-surface-overlay py-2 pr-3.5 pl-0 text-[11px] text-ink shadow-[0_10px_30px_rgba(0,0,0,0.5)]"
+      className="pointer-events-none fixed bottom-[18px] left-1/2 z-[100] flex -translate-x-1/2 items-center gap-2 overflow-hidden rounded-[9px] border border-hairline bg-surface-overlay py-2 pr-3.5 pl-0 text-[11px] text-ink shadow-float"
     >
       <span className={`h-4 w-[3px] shrink-0 rounded-r ${toastToneBar[item.tone]}`} />
       <span className="pr-1">{item.message}</span>
@@ -554,7 +554,7 @@ export function PopMenu({
       ref={ref}
       role="menu"
       tabIndex={-1}
-      className="pmenu fixed z-[92] rounded-pop border border-hairline bg-surface-overlay py-[3px] shadow-[0_16px_40px_rgba(0,0,0,0.55)] focus:outline-none"
+      className="pmenu fixed z-[92] rounded-pop border border-hairline bg-surface-overlay py-[3px] shadow-pop focus:outline-none"
       style={{ left: pos.x, top: pos.y, width }}
       onContextMenu={(e) => e.preventDefault()}
     >

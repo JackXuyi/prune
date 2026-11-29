@@ -189,7 +189,7 @@ export function StatsBoard({
           type="button"
           onClick={() => onDrill("disk")}
           title={t("stats.hero.title")}
-          className="group mt-1 grid w-full grid-cols-[138px_minmax(0,1fr)_auto] items-center gap-5 rounded-hero border border-accent/25 bg-surface-raised px-5 py-3 text-left transition-colors hover:border-accent/45"
+          className="group mt-1 grid w-full grid-cols-[104px_minmax(0,1fr)] items-center gap-4 rounded-hero border border-accent/25 bg-surface-raised px-4 py-3 text-left transition-colors hover:border-accent/45 board-sm:grid-cols-[138px_minmax(0,1fr)_auto] board-sm:gap-5 board-sm:px-5"
           style={{
             backgroundImage:
               "linear-gradient(120deg, color-mix(in srgb, var(--color-accent) 10%, transparent), color-mix(in srgb, var(--color-accent) 3%, transparent) 48%, transparent 78%)",
@@ -265,7 +265,7 @@ export function StatsBoard({
           </div>
 
           <span
-            className="grid size-[30px] place-items-center rounded-full text-accent transition-transform group-hover:translate-x-0.5"
+            className="hidden size-[30px] place-items-center rounded-full text-accent transition-transform group-hover:translate-x-0.5 board-sm:grid"
             style={{ background: "color-mix(in srgb, var(--color-accent) 14%, transparent)" }}
             aria-hidden
           >
@@ -302,7 +302,7 @@ export function StatsBoard({
       )}
 
       {/* ③ 六磁贴：仪表即语义 + 标题 + 大读数 + 一行口径 + 微图表 */}
-      <div className="grid flex-1 grid-cols-3 grid-rows-2 gap-3">
+      <div className="grid flex-1 grid-cols-2 gap-3 board-md:grid-cols-3 board-md:grid-rows-2">
         <InfoTile
           title={t("stats.card.memory")}
           caption={`${t("stats.caption.memory")}${mem.sub[0] ? ` · ${mem.sub[0]}` : ""}`}

@@ -396,7 +396,11 @@ export function AppResourceBoard({
                 setQuery(e.target.value);
               }}
               placeholder={t("resources.searchPlaceholder")}
-              className="w-[156px] rounded-md border border-hairline bg-chip-soft py-1 pr-2 pl-[26px] text-[11px] text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none"
+              aria-label={t("resources.searchPlaceholder")}
+              name="app-search"
+              autoComplete="off"
+              spellCheck={false}
+              className="w-[min(156px,36vw)] rounded-md border border-hairline bg-chip-soft py-1 pr-2 pl-[26px] text-[11px] text-ink placeholder:text-ink-faint focus:border-accent/60 focus:outline-none focus-visible:outline-2 focus-visible:outline-offset-1 focus-visible:outline-accent"
             />
           </div>
           <div className="ml-1 flex items-center gap-0.5 rounded-lg border border-hairline-soft bg-surface-raised p-0.5">

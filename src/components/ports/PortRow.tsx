@@ -23,9 +23,13 @@ import { Badge } from "../primitives";
  * 收进行下展开区，不再五种颜色平铺。
  */
 
-/** 表头与行共用同一网格列（列宽改动必须两处同步，抽成常量防漂移） */
+/** 表头与行共用同一网格列（列宽改动必须两处同步，抽成常量防漂移）。
+ *  <900px 收掉「项目」列（spec §1.2 md/sm），避免窄窗挤成乱码。 */
 export const PORT_ROW_COLS =
-  "grid grid-cols-[72px_104px_200px_minmax(0,1fr)_74px] items-center gap-2.5";
+  "grid grid-cols-[72px_104px_minmax(0,1fr)_74px] board-md:grid-cols-[72px_104px_200px_minmax(0,1fr)_74px] items-center gap-2.5";
+
+/** 窄窗隐藏的「项目」列：表头与单元格共用 */
+export const PORT_COL_PROJECT = "hidden min-w-0 board-md:block";
 
 /** F17 实测四态 → 文案。MessageKey 严格类型，动态拼接过不了编译，switch 罗列 */
 function reachOutcomeLabel(
@@ -251,7 +255,7 @@ export function PortRow({
           </span>
         </span>
 
-        <span className="min-w-0">
+        <span className={PORT_COL_PROJECT}>
           {primary?.projectLabel ? (
             <>
               <span className="block truncate text-[11.5px] text-ink-dim">

@@ -72,7 +72,7 @@ export function Switch({
       }`}
     >
       <span
-        className="absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.3)] transition-all"
+        className="absolute top-[3px] h-4 w-4 rounded-full bg-white shadow-[0_1px_3px_rgba(0,0,0,0.3)] transition-[left] duration-150"
         style={{ left: checked ? 20 : 3 }}
       />
     </button>

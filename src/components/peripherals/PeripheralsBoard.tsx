@@ -79,7 +79,7 @@ export function PeripheralsBoard() {
     <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-x-hidden overflow-y-auto px-5 pt-3 pb-3">
       <EpRibbon snapshot={snapshot} />
       {entries.length > 0 ? (
-        <div className="grid grid-cols-3 gap-2.5">
+        <div className="grid grid-cols-1 gap-2.5 board-sm:grid-cols-2 board-md:grid-cols-3">
           {entries.map((e) => (
             <DeviceCard key={e.key} entry={e} onOpen={() => setDetail(e)} />
           ))}

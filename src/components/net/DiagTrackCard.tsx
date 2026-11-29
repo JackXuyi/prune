@@ -55,7 +55,7 @@ export function DiagTrackCard() {
         </GhostButton>
       </div>
 
-      <div className="mt-1 grid min-h-0 flex-1 grid-cols-[minmax(0,1fr)_300px] items-center gap-4">
+      <div className="mt-1 grid min-h-0 flex-1 grid-cols-1 items-center gap-4 board-md:grid-cols-[minmax(0,1fr)_300px]">
         <Track diag={diag} running={running} />
         <Verdict diag={diag} running={running} />
       </div>
