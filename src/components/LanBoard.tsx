@@ -307,7 +307,7 @@ export function LanBoard({
                     <div
                       className="mt-2 grid gap-2.5"
                       style={{
-                        gridTemplateColumns: "repeat(auto-fill, minmax(330px, 1fr))",
+                        gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))",
                       }}
                     >
                       {offline.map((d) => (
@@ -327,7 +327,7 @@ export function LanBoard({
             )}
           </div>
 
-          <p className="px-1 text-[9px] text-ink-faint">
+          <p className="px-1 text-[9.5px] text-ink-faint">
             {t("lan.footer", {
               devices: devices.length,
               seconds: (snapshot.scanMs / 1000).toFixed(1),
@@ -427,7 +427,7 @@ function DeviceSection({
       </p>
       <div
         className="mt-2 grid gap-2.5"
-        style={{ gridTemplateColumns: "repeat(auto-fill, minmax(330px, 1fr))" }}
+        style={{ gridTemplateColumns: "repeat(auto-fill, minmax(240px, 1fr))" }}
       >
         {devices.map((d) => (
           <LanDeviceCard key={d.ip} d={d} at={at} onSelect={onSelect} />

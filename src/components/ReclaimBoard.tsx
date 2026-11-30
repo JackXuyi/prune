@@ -25,6 +25,7 @@ import {
 } from "../types/disk";
 import { ChevronRightIcon, FileIcon, FolderIcon, RefreshIcon } from "./icons";
 import { Btn, PopMenu, toast } from "./primitives";
+import { Alert } from "./ui/alert";
 
 /** 分级固定顺序：从「零后悔」到「只给命令」，与安全分级同源 */
 const TIERS: Level[] = ["l1", "l2", "l3", "l4"];
@@ -112,7 +113,11 @@ export function ReclaimBoard() {
 
   if (error) {
     return (
-      <div className="m-4 rounded-card bg-danger/[0.08] px-3 py-2 text-[11px] text-danger">{error}</div>
+      <div className="m-4">
+        <Alert tone="danger" onRetry={() => void refresh()}>
+          {error}
+        </Alert>
+      </div>
     );
   }
 
@@ -420,7 +425,7 @@ export function ReclaimBoard() {
               <ProjectHealthCard projects={report.projects ?? []} />
             </div>
 
-            <p className="mt-2.5 px-1 pb-3.5 text-[9px] leading-relaxed text-ink-faint">
+            <p className="mt-2.5 px-1 pb-3.5 text-[9.5px] leading-relaxed text-ink-faint">
               {t("disk.tiers.foot")}
             </p>
           </>
@@ -562,7 +567,7 @@ function TierCard({
         onClick={onToggleExpand}
         aria-expanded={expanded}
         title={hint}
-        className="grid w-full grid-cols-[14px_150px_minmax(0,1fr)_92px_64px_44px_14px] items-center gap-2 px-2.5 py-[7px] text-left transition-colors hover:bg-chip"
+        className="grid w-full grid-cols-[14px_minmax(0,1fr)_64px_14px] items-center gap-2 px-2.5 py-[7px] text-left transition-colors hover:bg-chip board-sm:grid-cols-[14px_minmax(0,1fr)_64px_44px_14px] board-md:grid-cols-[14px_150px_minmax(0,1fr)_92px_64px_44px_14px]"
       >
         <i
           className="size-[8px] shrink-0 rounded-[2.5px]"
@@ -578,16 +583,16 @@ function TierCard({
             <span className="mr-1 font-mono text-[10px] text-ink-faint">{level.toUpperCase()}</span>
             {t(`disk.tier.${level}` as const)}
           </span>
-          <span className="block truncate text-[9px] text-ink-faint">{hint}</span>
+          <span className="block truncate text-[9.5px] text-ink-faint board-md:hidden">{hint}</span>
         </span>
-        <span className="min-w-0 truncate text-[9.5px] text-ink-faint">
+        <span className="hidden min-w-0 truncate text-[9.5px] text-ink-faint board-md:block">
           {isL4
             ? t("disk.stage.commandOnly")
             : actionable > 0
               ? t("disk.stage.cleanable", { n: actionable })
               : t("disk.stage.statsOnly")}
         </span>
-        <span className="h-[4px] shrink-0 overflow-hidden rounded-[2px] bg-chip">
+        <span className="hidden h-[4px] shrink-0 overflow-hidden rounded-[2px] bg-chip board-md:block">
           <i
             className="block h-full rounded-[2px]"
             style={{
@@ -605,7 +610,7 @@ function TierCard({
           {formatBytes(bytes)}
         </span>
         <span
-          className={`shrink-0 text-right font-mono text-[9.5px] tabular-nums ${
+          className={`hidden shrink-0 text-right font-mono text-[9.5px] tabular-nums board-sm:block ${
             pickedHere > 0 ? "text-accent" : "text-transparent"
           }`}
           aria-hidden
@@ -711,7 +716,7 @@ function GroupPick({
         <span className="block truncate text-[11px] text-ink">
           {cacheLabel(group, locale)}
           {group.deadweight ? (
-            <span className="ml-1.5 text-[9px] text-accent/80">{t("disk.stage.slice")}</span>
+            <span className="ml-1.5 text-[9.5px] text-accent/80">{t("disk.stage.slice")}</span>
           ) : null}
         </span>
         <span className="block truncate font-mono text-[9.5px] text-ink-faint">
@@ -856,7 +861,7 @@ function CleanDrawer({
         role="dialog"
         aria-modal="true"
         aria-label={t("disk.drawer.title")}
-        className="prune-drawer-in relative flex max-h-[70%] flex-col rounded-t-2xl border-t border-hairline bg-surface-overlay shadow-[0_-18px_44px_rgba(0,0,0,0.45)]"
+        className="prune-drawer-in relative flex max-h-[70%] flex-col rounded-t-2xl border-t border-hairline bg-surface-overlay shadow-float"
       >
         <div className="flex items-start gap-3 px-5 pt-3 pb-2">
           <div className="min-w-0 flex-1">

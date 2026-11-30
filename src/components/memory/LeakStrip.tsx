@@ -85,7 +85,7 @@ export function LeakStrip({
               >
                 <span className="min-w-0 flex-1 overflow-hidden text-ellipsis text-ink">{item.name}</span>
                 {item.family !== item.name ? (
-                  <span className="shrink-0 text-[9px] text-ink-faint">{item.family}</span>
+                  <span className="shrink-0 text-[9.5px] text-ink-faint">{item.family}</span>
                 ) : null}
                 <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-warn">
                   +{formatBytes(item.growth)}

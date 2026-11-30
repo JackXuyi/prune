@@ -28,12 +28,15 @@
      mem/info、port/warn 与旧 token 同值，只补 CPU 与网络两个缺口。 */
   --color-domain-cpu: #a78bfa;
   --color-domain-net: #22d3ee;
+  /* UI polish v6 P6：上行配对色——仍属网域，禁止再借 domain-cpu */
+  --color-domain-net-up: #67e8f9;
   /* UI v5：端口域色原先借用 warn，红色告警时与「警告」语义撞车，独立一档 */
   --color-domain-port: #f2a35c;
   /* 设备域（本机硬件 + 局域网设备）：玫红一档，与既有五域不撞色 */
   --color-domain-device: #f072a8;
   --color-cpu-soft: rgba(167, 139, 250, 0.14);
   --color-net-soft: rgba(34, 211, 238, 0.12);
+  --color-net-up-soft: rgba(103, 232, 249, 0.12);
   --color-port-soft: rgba(242, 163, 92, 0.14);
   --color-device-soft: rgba(240, 114, 168, 0.13);
 
@@ -99,10 +102,13 @@
   --color-info-soft: rgba(34, 115, 204, 0.1);
   --color-domain-cpu: #7c5cd6;
   --color-domain-net: #0e9cba;
+  /* 浅色上行：#0e7490 on #f4f6f8 ≈ 4.6:1（AA） */
+  --color-domain-net-up: #0e7490;
   --color-domain-port: #b87333;
   --color-domain-device: #bf4f87;
   --color-cpu-soft: rgba(124, 92, 214, 0.1);
   --color-net-soft: rgba(14, 156, 186, 0.1);
+  --color-net-up-soft: rgba(14, 116, 144, 0.1);
   --color-port-soft: rgba(184, 115, 51, 0.12);
   --color-device-soft: rgba(191, 79, 135, 0.1);
   --color-chip: rgba(0, 0, 0, 0.045);

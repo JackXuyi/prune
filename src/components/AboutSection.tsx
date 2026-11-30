@@ -120,7 +120,7 @@ export function AboutSection() {
               <span className="font-mono text-[10.5px] tabular-nums text-ink">{db}</span>
             </div>
           </div>
-          <p className="pb-0.5 text-[9px] leading-3.5 text-ink-faint">
+          <p className="pb-0.5 text-[9.5px] leading-3.5 text-ink-faint">
             {t("settings.selfFootprint.at", { clock: formatClock(selfFp.sampleAt) })} · {t("settings.selfFootprint.noPromise")}
           </p>
         </div>

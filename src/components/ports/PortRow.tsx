@@ -172,7 +172,7 @@ export function PortRow({
           <span className="font-mono text-[15px] leading-none font-semibold tabular-nums text-ink">
             {entry.port}
           </span>
-          <span className="text-[9px] uppercase text-ink-faint">{entry.proto}</span>
+          <span className="text-[9.5px] uppercase text-ink-faint">{entry.proto}</span>
         </span>
 
         <span className="flex min-w-0 flex-col items-start gap-1">

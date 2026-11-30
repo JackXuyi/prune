@@ -102,7 +102,7 @@ export function TestRibbon() {
       </RibbonSeg>
 
       <RibbonSeg title={t("net.test.gatewayTip")}>
-        <RibbonChip color="var(--color-domain-cpu)" icon={<RouterIcon size={13} />} />
+        <RibbonChip color="var(--color-domain-net)" icon={<RouterIcon size={13} />} />
         <RibbonValue value={diag?.gateway ?? "—"} />
       </RibbonSeg>
     </RibbonShell>

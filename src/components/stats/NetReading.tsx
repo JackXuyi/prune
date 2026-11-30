@@ -54,7 +54,7 @@ export function NetDirectionReading({ readout }: { readout: NetDirectionReadout 
         {readout.series.length >= 2 ? (
           <Sparkline values={readout.series} height={13} tone={down ? "accent" : "info"} baselineZero />
         ) : (
-          <div className="flex h-[13px] items-center text-[9px] text-ink-faint/70">
+          <div className="flex h-[13px] items-center text-[9.5px] text-ink-faint/70">
             {t("stats.net.trendWarmupShort")}
           </div>
         )}

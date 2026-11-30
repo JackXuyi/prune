@@ -97,7 +97,7 @@ export function StTiles({
           viz={
             <span className="flex flex-wrap gap-1">
               {dup.managers.map(([name, bytes]) => (
-                <span key={name} className="rounded-full bg-chip px-1.5 py-px text-[9px] text-ink-dim">
+                <span key={name} className="rounded-full bg-chip px-1.5 py-px text-[9.5px] text-ink-dim">
                   {name}
                   <b className="ml-1 font-mono tabular-nums text-ink">{formatBytes(bytes)}</b>
                 </span>

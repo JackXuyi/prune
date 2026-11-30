@@ -189,7 +189,7 @@ function PressureRing({
           >
             {pressure.metric === "occupancy" ? pressure.raw : Math.round(ratio * 100)}
           </span>
-          <span className="mt-0.5 block text-[9px] text-ink-faint">
+          <span className="mt-0.5 block text-[9.5px] text-ink-faint">
             {pressure.metric === "occupancy"
               ? t("memory.pressure.occupancyUnit")
               : `${t("memory.pressure.title")} ${pressure.raw}/4`}

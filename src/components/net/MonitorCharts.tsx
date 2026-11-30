@@ -73,7 +73,7 @@ export function DayBars({ days, count }: { days: DayTraffic[]; count: number }) 
                       : {}),
                   }}
                 >
-                  <div className={isToday ? "bg-domain-cpu" : "bg-info/70"} style={{ height: `${upShare * 100}%` }} />
+                  <div className={isToday ? "bg-domain-net-up" : "bg-domain-net-up/55"} style={{ height: `${upShare * 100}%` }} />
                   <div className={`flex-1 ${isToday ? "bg-domain-net" : "bg-accent/80"}`} />
                 </div>
               ) : (
@@ -87,7 +87,7 @@ export function DayBars({ days, count }: { days: DayTraffic[]; count: number }) 
         {labels.map((k) => (
           <span
             key={k}
-            className={`min-w-0 flex-1 text-center text-[9px] ${
+            className={`min-w-0 flex-1 text-center text-[9.5px] ${
               k === todayKey ? "font-medium text-domain-net" : "text-ink-faint"
             }`}
           >

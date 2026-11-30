@@ -43,7 +43,7 @@ export function ResourceTile({
         {value}
       </div>
       <div className="mt-2 min-h-[26px]">{chart}</div>
-      <div className="mt-1.5 text-[9px] leading-snug text-ink-faint">{note}</div>
+      <div className="mt-1.5 text-[9.5px] leading-snug text-ink-faint">{note}</div>
     </section>
   );
 }

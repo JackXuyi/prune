@@ -465,7 +465,7 @@ export function ProjectHealthCard({ projects }: { projects: ProjectHealth[] }) {
                   {/* W2/D-08：delta 标签。null = 样本不足 → 「数据不足」，不显示 0 */}
                   {trend ? (
                     <span
-                      className={`mt-0.5 block text-[9px] leading-tight ${
+                      className={`mt-0.5 block text-[9.5px] leading-tight ${
                         deltaTone(trend) === "warn"
                           ? "text-warn"
                           : deltaTone(trend) === "accent"

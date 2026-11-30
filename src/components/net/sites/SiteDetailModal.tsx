@@ -292,7 +292,7 @@ function StageWaterfall({ probe }: { probe: SiteProbe }) {
           />
         ) : null}
       </div>
-      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[9px] text-ink-faint">
+      <div className="mt-1 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[9.5px] text-ink-faint">
         <LegendItem show={kinds.has("handshake")} swatch="bg-ink-faint/60" label={t("net.sites.lgHandshake")} />
         <LegendItem show={kinds.has("ttfb")} swatch="bg-warn/40" label={t("net.sites.lgTtfb")} />
         <LegendItem show={kinds.has("transfer")} swatch="bg-info/45" label={t("net.sites.lgTransfer")} />

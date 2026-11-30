@@ -67,7 +67,7 @@ export function HistoryTrack({
             key={r}
             type="button"
             onClick={() => setRange(r)}
-            className={`rounded-full border px-2 py-[2px] text-[9px] transition-colors ${
+            className={`rounded-full border px-2 py-[2px] text-[9.5px] transition-colors ${
               range === r
                 ? "border-[color-mix(in_srgb,var(--color-domain-cpu)_35%,transparent)] bg-[color-mix(in_srgb,var(--color-domain-cpu)_10%,transparent)] text-domain-cpu"
                 : "border-hairline text-ink-faint hover:text-ink-dim"
@@ -78,7 +78,7 @@ export function HistoryTrack({
           </button>
         ))}
         <span
-          className={`font-mono text-[9px] ${
+          className={`font-mono text-[9.5px] ${
             view.coverage != null && view.coverage < 0.6 ? "text-warn" : "text-accent"
           }`}
           title={
@@ -132,7 +132,7 @@ export function HistoryTrack({
         format={(v) => formatBytes(v)}
       />
 
-      <p className="mt-1.5 text-[9px] leading-snug text-ink-faint">
+      <p className="mt-1.5 text-[9.5px] leading-snug text-ink-faint">
         {t("resources.history.footnote")}
       </p>
     </section>
@@ -155,7 +155,7 @@ function Track({
   const { t } = useI18n();
   return (
     <div className="mt-2 grid grid-cols-[30px_minmax(0,1fr)_132px] items-end gap-2">
-      <span className="pb-[2px] text-[9px] text-ink-faint">{label}</span>
+      <span className="pb-[2px] text-[9.5px] text-ink-faint">{label}</span>
       <BarSeries
         bars={bars}
         color={color}
@@ -167,7 +167,7 @@ function Track({
         })}
         formatValue={format}
       />
-      <span className="pb-[1px] text-right font-mono text-[9px] tabular-nums text-ink-faint">
+      <span className="pb-[1px] text-right font-mono text-[9.5px] tabular-nums text-ink-faint">
         {right}
       </span>
     </div>

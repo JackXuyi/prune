@@ -34,6 +34,7 @@ import {
   RuleLine,
 } from "./settings/kit";
 import { toast } from "../components/primitives";
+import { SkeletonRow } from "./ui/skeleton";
 import { useI18n } from "../i18n/store";
 import type { NoParamKey } from "../i18n/types";
 import { isTauri, pruneTomlTemplate, autostartGet, autostartSet, hwFlags, hwFlagSet } from "../lib/ipc";
@@ -231,7 +232,18 @@ export function SettingsBoard() {
 
   if (!cfg) {
     return (
-      <div className="px-5 py-6 text-[12px] text-ink-faint">{t("settings.loading")}</div>
+      <div
+        className="flex flex-col gap-1 px-5 py-6"
+        role="status"
+        aria-busy
+        aria-label={t("settings.loading")}
+      >
+        <SkeletonRow />
+        <SkeletonRow />
+        <SkeletonRow />
+        <SkeletonRow />
+        <SkeletonRow />
+      </div>
     );
   }
 

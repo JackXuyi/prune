@@ -49,7 +49,7 @@ export function VictimsBoard({
 
       {/* 列头：与行共用一套网格模板 */}
       <div
-        className={`mt-1 grid shrink-0 gap-2 px-1.5 text-right text-[9px] text-ink-faint ${cols}`}
+        className={`mt-1 grid shrink-0 gap-2 px-1.5 text-right text-[9.5px] text-ink-faint ${cols}`}
       >
         <span className="text-left">{t("memory.victims.colProc")}</span>
         <span title={t("memory.swap.bandTip")}>{t("memory.victims.colSwapRatio")}</span>
@@ -117,7 +117,7 @@ function VictimRow({
         <span className="flex min-w-0 items-center gap-1.5 text-left">
           <b className="min-w-0 truncate text-[11.5px] font-medium text-ink">{proc.name}</b>
           {proc.family !== proc.name ? (
-            <span className="shrink-0 text-[9px] text-ink-faint">{proc.family}</span>
+            <span className="shrink-0 text-[9.5px] text-ink-faint">{proc.family}</span>
           ) : null}
         </span>
         <span className="min-w-0">

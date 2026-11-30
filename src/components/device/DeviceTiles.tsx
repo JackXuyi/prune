@@ -201,7 +201,7 @@ function DiskTile({
               />
             ) : null}
           </div>
-          <div className="mt-1 flex items-center justify-between text-[9px] text-ink-faint">
+          <div className="mt-1 flex items-center justify-between text-[9.5px] text-ink-faint">
             <span>{total > 0 ? t("device.tiles.rwShare", { r: rShare, w: wShare }) : t("device.tiles.idle")}</span>
             <span>{t("device.tiles.snapshotNote")}</span>
           </div>

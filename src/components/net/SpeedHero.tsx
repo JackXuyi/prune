@@ -51,7 +51,7 @@ export function SpeedHero() {
                 {down.value}
                 <small className="ml-0.5 text-[10px] font-medium text-ink-faint">{down.unit}</small>
               </b>
-              <span className="font-mono text-[15px] leading-none font-semibold tabular-nums text-domain-cpu">
+              <span className="font-mono text-[15px] leading-none font-semibold tabular-nums text-domain-net-up">
                 ↑ {up.value}
                 <small className="ml-0.5 text-[10px] font-medium text-ink-faint">{up.unit}</small>
               </span>
@@ -77,7 +77,7 @@ export function SpeedHero() {
                 title={t("net.test.stackDownTip", { speed: down?.value ?? "—" })}
               />
               <span
-                className="block h-full rounded-r-full bg-gradient-to-r from-domain-cpu to-domain-cpu/55"
+                className="block h-full rounded-r-full bg-gradient-to-r from-domain-net-up to-domain-net-up/55"
                 style={{ width: `${upPct}%` }}
                 title={t("net.test.stackUpTip", { speed: up?.value ?? "—" })}
               />
@@ -91,7 +91,7 @@ export function SpeedHero() {
           ) : speed && down && up ? (
             <>
               <LegendItem color="var(--color-domain-net)" label={t("net.down")} value={`${down.value} ${down.unit}`} />
-              <LegendItem color="var(--color-domain-cpu)" label={t("net.up")} value={`${up.value} ${up.unit}`} />
+              <LegendItem color="var(--color-domain-net-up)" label={t("net.up")} value={`${up.value} ${up.unit}`} />
               <span className="text-[9.5px] text-ink-faint">{t("net.test.heroRef")}</span>
             </>
           ) : (

@@ -373,7 +373,7 @@ function InfoGlyph() {
 export function ProposalTag({ children }: { children?: ReactNode }) {
   const { t } = useI18n();
   return (
-    <span className="inline-flex shrink-0 items-center rounded-full border border-dashed border-ink-faint px-1.5 py-px text-[9px] leading-[13px] whitespace-nowrap text-ink-faint">
+    <span className="inline-flex shrink-0 items-center rounded-full border border-dashed border-ink-faint px-1.5 py-px text-[9.5px] leading-[13px] whitespace-nowrap text-ink-faint">
       {children ?? t("common.hint.proposalNew")}
     </span>
   );

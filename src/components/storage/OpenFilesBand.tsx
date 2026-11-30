@@ -89,7 +89,7 @@ export function OpenFilesBand() {
         </span>
         <span className="min-w-0 flex-1">
           <span className="block text-[11px] font-medium text-ink">{t("disk.openFiles.title")}</span>
-          <span className="block truncate text-[9px] text-ink-faint">{t("disk.tool.hint")}</span>
+          <span className="block truncate text-[9.5px] text-ink-faint">{t("disk.tool.hint")}</span>
         </span>
         {scanning ? (
           <span className="shrink-0 text-[10px] text-ink-faint">{t("disk.openFiles.scanning")}</span>
@@ -169,7 +169,7 @@ export function OpenFilesBand() {
       {/* 结果区：有报告才展开（默认收起不留白） */}
       {report && !scanning ? (
         <div className="mt-1.5 border-t border-hairline-soft pt-1.5">
-          <p className="text-[9px] text-ink-faint">
+          <p className="text-[9.5px] text-ink-faint">
             {t("disk.openFiles.summary", {
               n: report.holders.length,
               path: report.path,
@@ -188,7 +188,7 @@ export function OpenFilesBand() {
                 >
                   <span className="min-w-0 truncate text-[10.5px] text-ink">
                     {h.comm}
-                    <span className="ml-1.5 font-mono text-[9px] text-ink-faint">{h.pid}</span>
+                    <span className="ml-1.5 font-mono text-[9.5px] text-ink-faint">{h.pid}</span>
                   </span>
                   <span className="shrink-0 text-[9.5px] text-ink-faint" title={h.sampleFiles.join("\n")}>
                     {t("disk.openFiles.fileCount", { n: h.files })}
@@ -199,7 +199,7 @@ export function OpenFilesBand() {
           )}
           {/* Coverage 纪律：盲区说明永远展示——空态 ≠ 没人占用 */}
           {report.coverageNote ? (
-            <p className="mt-1 rounded-lg bg-warn/[0.07] px-2.5 py-1 text-[9px] leading-relaxed text-warn">
+            <p className="mt-1 rounded-lg bg-warn/[0.07] px-2.5 py-1 text-[9.5px] leading-relaxed text-warn">
               {report.coverageNote}
             </p>
           ) : null}

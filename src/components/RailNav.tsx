@@ -62,7 +62,7 @@ export function RailNav({
   const { t } = useI18n();
   return (
     <nav
-      className="flex w-[58px] shrink-0 flex-col items-center border-r border-hairline-soft bg-black/[0.18] py-3"
+      className="flex w-[58px] shrink-0 flex-col items-center border-r border-hairline-soft bg-black/[0.18] pt-[44px] pb-2"
       aria-label={t("nav.mainAria")}
     >
       {/* Logo：无交互（点击无动作，沿用 UX v3 §5.1） */}

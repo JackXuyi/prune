@@ -171,7 +171,7 @@ export function NetDirectionRow({
                   baselineZero
                 />
               ) : (
-                <span className="block h-[14px] text-[9px] leading-[14px] text-ink-faint/70">
+                <span className="block h-[14px] text-[9.5px] leading-[14px] text-ink-faint/70">
                   {t("stats.net.trendWarmupShort")}
                 </span>
               )}

@@ -42,7 +42,7 @@ export function SettingsGroup({
         </span>
         <span className="text-[11px] font-semibold text-ink-dim">{title}</span>
         {note ? (
-          <span className="ml-auto truncate text-[9px] text-ink-faint">{note}</span>
+          <span className="ml-auto truncate text-[9.5px] text-ink-faint">{note}</span>
         ) : null}
       </div>
       <div className="px-3 pb-2">{children}</div>
@@ -107,7 +107,7 @@ export function ToggleRow({
       <span className="min-w-0 truncate text-[11.5px] text-ink">
         {label}
         {tag ? (
-          <span className="ml-1.5 shrink-0 text-[9px] text-ink-faint">{tag}</span>
+          <span className="ml-1.5 shrink-0 text-[9.5px] text-ink-faint">{tag}</span>
         ) : null}
       </span>
       <Switch checked={checked} onChange={onChange} label={ariaLabel} />
@@ -202,7 +202,7 @@ export function Slider({
       </div>
       <span className="w-[52px] shrink-0 text-right font-mono text-[12px] tabular-nums text-ink">
         {value}
-        <span className="ml-0.5 text-[9px] font-medium text-ink-faint">{suffix}</span>
+        <span className="ml-0.5 text-[9.5px] font-medium text-ink-faint">{suffix}</span>
       </span>
     </div>
   );

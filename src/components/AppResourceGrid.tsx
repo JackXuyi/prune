@@ -426,7 +426,7 @@ export function AppResourceBoard({
                     <Icon size={11} />
                   </span>
                   {label}
-                  {active ? <span className="ml-0.5 text-[9px]">{desc ? "▾" : "▴"}</span> : null}
+                  {active ? <span className="ml-0.5 text-[9.5px]">{desc ? "▾" : "▴"}</span> : null}
                 </button>
               );
             })}

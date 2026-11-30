@@ -20,9 +20,12 @@ export function NetBoard({ onOpenResources }: { onOpenResources: () => void }) {
 
   return (
     /* 两个二级页都整页滚动（用户反馈：站点区不允许内部滚动） */
-    <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 py-4">
-      <div className="flex shrink-0 items-center justify-between">
-        <p className="text-[11px] text-ink-faint">
+    <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 pb-3.5 pt-3">
+      <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
+        <p
+          className="min-w-0 truncate text-[10.5px] text-ink-faint"
+          title={page === "monitor" ? t("net.subMonitor") : t("net.subTest")}
+        >
           {page === "monitor" ? t("net.subMonitor") : t("net.subTest")}
         </p>
         <Segmented page={page} onChange={setPage} />

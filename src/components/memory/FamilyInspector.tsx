@@ -168,7 +168,7 @@ export function FamilyInspector({
                   <span className="min-w-0 flex-1">
                     <span className="flex min-w-0 items-center gap-1.5">
                       <span className="min-w-0 truncate text-[12px] text-ink">{p.name}</span>
-                      <span className="shrink-0 font-mono text-[9px] leading-none text-ink-faint">
+                      <span className="shrink-0 font-mono text-[9.5px] leading-none text-ink-faint">
                         {p.pid}
                       </span>
                       {p.workspace ? (
@@ -188,7 +188,7 @@ export function FamilyInspector({
                     <span className="block font-mono text-[11.5px] leading-none tabular-nums text-ink">
                       {formatBytes(size)}
                     </span>
-                    <span className="mt-[5px] block text-[9px] leading-none text-ink-faint">
+                    <span className="mt-[5px] block text-[9.5px] leading-none text-ink-faint">
                       {t("memory.familyInspector.shareOf", { pct: formatPercent(share) })}
                     </span>
                   </span>

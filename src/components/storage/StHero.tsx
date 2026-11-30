@@ -94,7 +94,7 @@ export function StHero({
         </div>
         <div className="flex items-center gap-1.5 text-[9.5px] text-ink-faint">
           {incremental ? (
-            <span className="rounded-full bg-info/12 px-[7px] py-px text-[9px] text-info">
+            <span className="rounded-full bg-info/12 px-[7px] py-px text-[9.5px] text-info">
               {t("disk.hero.incrTag")}
             </span>
           ) : null}

@@ -100,7 +100,7 @@ export function MenuBarPanel() {
     <div>
       <div
         ref={surfaceRef}
-        className="flex shrink-0 flex-col overflow-hidden rounded-[14px] border border-hairline bg-surface-raised/95 shadow-[0_18px_50px_-12px_rgba(0,0,0,0.8)] backdrop-blur-2xl"
+        className="flex shrink-0 flex-col overflow-hidden rounded-[14px] border border-hairline bg-surface-raised/95 shadow-float backdrop-blur-2xl"
       >
         <header className="flex h-11 shrink-0 items-center gap-2 px-3.5">
           <ScissorsIcon size={14} className="text-accent" />
@@ -352,7 +352,7 @@ function LocalServiceRows({ ports }: { ports: PortSnapshot | null }) {
           {t("panel.ports.title")}
         </span>
         {conflicts.length > 0 ? (
-          <span className="rounded-full bg-danger/12 px-1.5 py-px text-[9px] font-medium text-danger">
+          <span className="rounded-full bg-danger/12 px-1.5 py-px text-[9.5px] font-medium text-danger">
             {t("panel.ports.conflictBadge")} {conflicts.length}
           </span>
         ) : null}

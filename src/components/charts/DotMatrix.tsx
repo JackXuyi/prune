@@ -66,7 +66,7 @@ export function DotMatrix({
       ))}
       {rest > 0 ? (
         <span
-          className="inline-grid shrink-0 place-items-center rounded-full font-mono text-[8px] text-ink-faint"
+          className="inline-grid shrink-0 place-items-center rounded-full font-mono text-[9.5px] text-ink-faint"
           style={{ width: dot * 2 + gap, height: dot, fontSize: 8 }}
         >
           +{rest}

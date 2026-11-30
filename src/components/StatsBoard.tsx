@@ -24,6 +24,7 @@ import {
   ScissorsIcon,
   UploadIcon,
 } from "./icons";
+import { EmptyArt } from "./EmptyArt";
 import { Btn, Meter } from "./primitives";
 import { useDiskStore } from "../stores/diskStore";
 import { useLanStore } from "../stores/lanStore";
@@ -285,7 +286,7 @@ export function StatsBoard({
           >
             <span className="flex flex-col items-center">
               <span className="font-mono text-[17px] leading-none text-ink-faint">—</span>
-              <span className="mt-1 text-[9px] text-ink-faint">{t("common.state.notScanned")}</span>
+              <span className="mt-1 text-[9.5px] text-ink-faint">{t("common.state.notScanned")}</span>
             </span>
           </RingGauge>
           <div className="min-w-0 flex-1">
@@ -302,7 +303,7 @@ export function StatsBoard({
       )}
 
       {/* ③ 六磁贴：仪表即语义 + 标题 + 大读数 + 一行口径 + 微图表 */}
-      <div className="grid flex-1 grid-cols-2 gap-3 board-md:grid-cols-3 board-md:grid-rows-2">
+      <div className="grid flex-1 grid-cols-[repeat(auto-fill,minmax(240px,1fr))] gap-2.5">
         <InfoTile
           title={t("stats.card.memory")}
           caption={`${t("stats.caption.memory")}${mem.sub[0] ? ` · ${mem.sub[0]}` : ""}`}
@@ -415,14 +416,14 @@ export function StatsBoard({
             netDownShare != null ? (
               <div className="flex items-center gap-2" aria-hidden>
                 <DownloadIcon size={12} className="shrink-0 text-domain-net" />
-                <UploadIcon size={12} className="shrink-0 text-domain-cpu" />
+                <UploadIcon size={12} className="shrink-0 text-domain-net-up" />
                 <span className="relative h-[3px] min-w-0 flex-1 overflow-hidden rounded-full bg-chip">
                   <i
                     className="absolute inset-y-0 left-0 rounded-full bg-domain-net"
                     style={{ width: `${netDownShare * 100}%` }}
                   />
                   <i
-                    className="absolute inset-y-0 right-0 rounded-full bg-domain-cpu"
+                    className="absolute inset-y-0 right-0 rounded-full bg-domain-net-up"
                     style={{ width: `${(1 - netDownShare) * 100}%` }}
                   />
                 </span>
@@ -491,7 +492,10 @@ export function StatsBoard({
                 </>
               ) : (
                 <div className="flex items-center gap-2.5">
-                  <p className="text-[10.5px] leading-relaxed text-ink-faint">{t("stats.scorecard.empty")}</p>
+                  <EmptyArt kind="no-record" size={28} className="shrink-0 text-ink-faint/70" />
+                  <p className="min-w-0 flex-1 text-[10.5px] leading-relaxed text-ink-faint">
+                    {t("stats.scorecard.empty")}
+                  </p>
                   <Btn variant="ghost" onClick={() => onDrill("disk")}>
                     {t("stats.scorecard.goStorage")}
                   </Btn>
@@ -499,35 +503,31 @@ export function StatsBoard({
               )}
             </div>
             {cut.totalItems > 0 && cut.top.length > 0 ? (
-              <div className="flex w-[236px] shrink-0 flex-col gap-1.5 border-l border-hairline-soft pl-4">
-                {cut.top.slice(0, 3).map((item) => {
-                  const topBytes = cut.top[0]?.bytes ?? 0;
-                  return (
-                    <div key={item.label} className="min-w-0">
-                      <div className="flex items-baseline justify-between gap-2">
-                        <span className="min-w-0 truncate text-[10px] text-ink-dim">{item.label}</span>
-                        <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-ink">
-                          {formatBytes(item.bytes)}
-                        </span>
-                      </div>
-                      <div className="mt-0.5 h-[3px] overflow-hidden rounded-full bg-chip">
-                        <div
-                          className="h-full rounded-full bg-accent opacity-75"
-                          style={{ width: `${topBytes > 0 ? (item.bytes / topBytes) * 100 : 0}%` }}
-                        />
-                      </div>
+              <div
+                className="hidden w-[236px] shrink-0 flex-col gap-1.5 border-l border-hairline-soft pl-4 board-md:flex"
+                title={cut.top
+                  .slice(0, 3)
+                  .map((item) => `${item.label} ${formatBytes(item.bytes)}`)
+                  .join(" · ")}
+              >
+                {cut.top.slice(0, 1).map((item) => (
+                  <div key={item.label} className="min-w-0">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="min-w-0 truncate text-[10px] text-ink-dim">{item.label}</span>
+                      <span className="shrink-0 font-mono text-[10.5px] tabular-nums text-ink">
+                        {formatBytes(item.bytes)}
+                      </span>
                     </div>
-                  );
-                })}
+                    <div className="mt-0.5 h-[3px] overflow-hidden rounded-full bg-chip">
+                      <div className="h-full w-full rounded-full bg-accent opacity-75" />
+                    </div>
+                  </div>
+                ))}
               </div>
             ) : null}
           </div>
         </div>
       ) : null}
-
-      <p className="shrink-0 text-[9px] leading-relaxed text-ink-faint">
-        {t("common.hint.statsPrinciple")}
-      </p>
     </div>
   );
 }
@@ -577,7 +577,7 @@ function TierRow({
         }}
         aria-hidden
       />
-      <span className="font-mono text-[9px] leading-none text-ink-faint">{lv}</span>
+      <span className="font-mono text-[9.5px] leading-none text-ink-faint">{lv}</span>
       <span className="h-[4px] overflow-hidden rounded-full bg-chip">
         <i
           className="block h-full rounded-full"
@@ -619,10 +619,10 @@ function DeviceViz({
         />
       ))}
       {devices != null && devices.length > 8 ? (
-        <span className="font-mono text-[9px] tabular-nums text-ink-faint">+{devices.length - 8}</span>
+        <span className="font-mono text-[9.5px] tabular-nums text-ink-faint">+{devices.length - 8}</span>
       ) : null}
       {tempCelsius != null ? (
-        <span className="ml-auto font-mono text-[9px] tabular-nums text-ink-faint">
+        <span className="ml-auto font-mono text-[9.5px] tabular-nums text-ink-faint">
           {Math.round(tempCelsius)} ℃
         </span>
       ) : null}

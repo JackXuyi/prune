@@ -26,6 +26,14 @@ const zh = {
   last5min: "近 5 min",
   noTraffic: "本拍无流量",
 
+  /** 监测页 Ribbon（ui-polish-v6 P1） */
+  monitor: {
+    ribbonAria: "网络监测速读条",
+    downTip: "物理网卡即时下载速率（系统计数器差分）",
+    upTip: "物理网卡即时上传速率（系统计数器差分）",
+    nicUnit: "口",
+  },
+
   agg: {
     peak: "本次会话峰值",
     peakTitle: "本次会话内单拍最大值，与走势窗口无关（否则「峰值」会随窗口缩水）",
@@ -308,6 +316,13 @@ const en: MessageTree<typeof zh> = {
   accumulating: "Building the trend (one point per second)",
   last5min: "last 5 min",
   noTraffic: "No traffic this sample",
+
+  monitor: {
+    ribbonAria: "Network monitor ribbon",
+    downTip: "Instant download rate on physical interfaces (counter delta)",
+    upTip: "Instant upload rate on physical interfaces (counter delta)",
+    nicUnit: "NICs",
+  },
 
   agg: {
     peak: "Session peak",

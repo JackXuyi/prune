@@ -25,6 +25,8 @@ const zh = {
   unavailable: "未采集",
   waiting: "等待首轮采样…",
   switchOff: "外设采样已在设置中关闭",
+  switchOffNote: "打开设置里的外设开关后，本页会按 15 s 门控轮询蓝牙 / USB / 音频。",
+  goSettings: "打开设置",
   // Ribbon（eul 重设计：四段摘要带）
   ribbonAria: "外设页摘要",
   ribbonBtTitle: "蓝牙外设台数（system_profiler 门控轮询）",
@@ -76,6 +78,9 @@ const en: MessageTree<typeof zh> = {
   unavailable: "not collected",
   waiting: "Waiting for the first sample…",
   switchOff: "Peripheral sampling is disabled in Settings",
+  switchOffNote:
+    "Turn on peripherals in Settings — this page then polls Bluetooth / USB / audio on a 15 s gate.",
+  goSettings: "Open Settings",
   ribbonAria: "Peripherals summary",
   ribbonBtTitle: "Bluetooth peripherals (system_profiler gated polling)",
   ribbonUsbTitle: "USB leaf devices (hubs not counted)",

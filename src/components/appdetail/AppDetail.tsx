@@ -270,7 +270,7 @@ export function AppDetail({
           </section>
 
           {/* 四联资源卡 */}
-          <div className="grid grid-cols-4 gap-2.5">
+          <div className="grid grid-cols-2 gap-2.5 board-md:grid-cols-4">
             <ResourceTile
               label={t("resources.tile.cpu")}
               dotColor="var(--color-domain-cpu)"
@@ -511,7 +511,7 @@ export function AppDetail({
           {/* 泄漏证据：只在命中时出现（沉默即正常） */}
           {leakItem ? <LeakEvidence item={leakItem} /> : null}
 
-          <p className="pb-2 text-[9px] leading-relaxed text-ink-faint">
+          <p className="pb-2 text-[9.5px] leading-relaxed text-ink-faint">
             {t("resources.detail.footnote", {
               when: formatRelative(snapshot.deepUpdatedAt ?? null, locale),
             })}

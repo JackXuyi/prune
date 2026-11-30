@@ -78,12 +78,12 @@ export function ProcTable({
           {members.length}
         </span>
         <div className="grow" />
-        <span className="text-[9px] text-ink-faint">{t("resources.proc.hint")}</span>
+        <span className="text-[9.5px] text-ink-faint">{t("resources.proc.hint")}</span>
       </div>
 
       <table className="w-full table-fixed border-collapse text-[10.5px]">
         <thead>
-          <tr className="text-[9px] text-ink-faint">
+          <tr className="text-[9.5px] text-ink-faint">
             {COLUMNS.map((c) => {
               const label = t(c.labelKey);
               return (
@@ -155,7 +155,7 @@ export function ProcTable({
         </tbody>
       </table>
       {sorted.some((p) => p.footprint == null) ? (
-        <p className="px-3 pb-2 pt-1 text-[9px] text-ink-faint">{t("resources.proc.rssNote")}</p>
+        <p className="px-3 pb-2 pt-1 text-[9.5px] text-ink-faint">{t("resources.proc.rssNote")}</p>
       ) : null}
     </section>
   );

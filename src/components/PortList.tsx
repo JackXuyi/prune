@@ -221,7 +221,7 @@ export function PortBoard({
           ) : (
             <>
               <div
-                className={`${PORT_ROW_COLS} shrink-0 border-b border-hairline-soft px-2 pb-1.5 pt-1 text-[9px] text-ink-faint`}
+                className={`${PORT_ROW_COLS} shrink-0 border-b border-hairline-soft px-2 pb-1.5 pt-1 text-[9.5px] text-ink-faint`}
               >
                 <span>{t("ports.col.port")}</span>
                 <span>{t("ports.col.exposure")}</span>
@@ -269,7 +269,7 @@ export function PortBoard({
                 </div>
               ) : null}
 
-              <p className="mt-2 px-2 text-[9px] text-ink-faint">
+              <p className="mt-2 px-2 text-[9.5px] text-ink-faint">
                 {t("ports.footer", {
                   ports: snapshot.entries.length,
                   watched: snapshot.entries.filter((e) => e.watched).length,

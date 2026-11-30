@@ -23,12 +23,10 @@ import { SettingsBoard } from "../components/SettingsBoard";
 import { Sparkline } from "../components/Sparkline";
 import { StackBar } from "../components/charts/StackBar";
 import { StatsBoard } from "../components/StatsBoard";
-import {
-  RefreshIcon,
-} from "../components/icons";
+import { ChevronRightIcon, RefreshIcon } from "../components/icons";
 import { Badge, CompareBar, ToastHost } from "../components/primitives";
 import { Alert } from "../components/ui/alert";
-import { SkeletonRow } from "../components/ui/skeleton";
+import { SkeletonRow, SkeletonTile } from "../components/ui/skeleton";
 import type { I18n } from "../i18n";
 import { useI18n } from "../i18n/store";
 import type { NoParamKey } from "../i18n/types";
@@ -202,6 +200,13 @@ export function MainWindow() {
     return () => {
       void un.then((fn) => fn());
     };
+  }, []);
+
+  /** 外设空态「打开设置」等前端自派发入口（ui-polish-v6 P3） */
+  useEffect(() => {
+    const onOpen = () => setSettingsOpen(true);
+    window.addEventListener("prune:open-settings", onOpen);
+    return () => window.removeEventListener("prune:open-settings", onOpen);
   }, []);
 
   /**
@@ -757,7 +762,7 @@ function FamilyRow({
               {family.name}
             </span>
             <span
-              className={`shrink-0 rounded-[4px] px-1 py-[2.5px] font-mono text-[9px] leading-none ${
+              className={`shrink-0 rounded-[4px] px-1 py-[2.5px] font-mono text-[9.5px] leading-none ${
                 family.processCount >= PROC_WARN
                   ? "bg-warn/[0.14] text-warn"
                   : "bg-chip text-ink-faint"
@@ -788,13 +793,15 @@ function FamilyRow({
             {exact ? "" : "≈"}
             {formatBytes(total)}
           </span>
-          {/* 换出占比细条：46×2.5px，warn 色——「被换出去多少」的量感 */}
-          <span className="mt-[5px] block h-[2.5px] w-[46px] overflow-hidden rounded-[2px] bg-chip">
-            <span
-              className="block h-full rounded-[2px] bg-warn"
-              style={{ width: ratio != null ? `${Math.min(100, ratio * 100)}%` : "0%" }}
-            />
-          </span>
+          {/* 换出占比细条：ratio 读不到整段不画（ui-polish-v6：禁 0 宽假弧） */}
+          {ratio != null ? (
+            <span className="mt-[5px] block h-[2.5px] w-[46px] overflow-hidden rounded-[2px] bg-chip">
+              <span
+                className="block h-full rounded-[2px] bg-warn"
+                style={{ width: `${Math.min(100, ratio * 100)}%` }}
+              />
+            </span>
+          ) : null}
         </span>
       </button>
 
@@ -848,7 +855,21 @@ function Overview({ onKillMenu }: { onKillMenu: (proc: ProcMem, x: number, y: nu
   const swapRates = useSwapRates();
   const select = useMemStore((s) => s.select);
   const { t } = useI18n();
-  if (!snapshot) return null;
+  if (!snapshot) {
+    return (
+      <div
+        className="grid min-h-0 flex-1 grid-cols-2 gap-2.5 content-start"
+        role="status"
+        aria-busy
+        aria-label={t("common.progress.sampling")}
+      >
+        <SkeletonTile />
+        <SkeletonTile />
+        <SkeletonTile />
+        <SkeletonTile />
+      </div>
+    );
+  }
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-2">
@@ -1018,7 +1039,7 @@ function ProcessInspector({ proc, onBack }: { proc: ProcMem; onBack: () => void 
                 <li key={`${e.port}-${e.proto}`}>
                   <Badge tone={exposure.tone} title={`${exposure.label} · ${exposure.hint}`}>
                     <span className="font-mono tabular-nums">{e.port}</span>
-                    <span className="text-[9px] uppercase opacity-70">{e.proto}</span>
+                    <span className="text-[9.5px] uppercase opacity-70">{e.proto}</span>
                   </Badge>
                 </li>
               );
@@ -1098,11 +1119,18 @@ function ProcessInspector({ proc, onBack }: { proc: ProcMem; onBack: () => void 
 
       {leak ? <LeakEvidence item={leak} /> : null}
 
-      <section>
-        <div className="mb-2 text-[11px] font-medium text-ink-dim">
-          {t("memory.inspector.infoTitle")}
-        </div>
-        <dl className="space-y-1.5 text-[11px]">
+      {/* ui-polish-v6 P8：详情默认折叠，默认屏文字 ≤ 三层 */}
+      <details className="group rounded-card border border-hairline-soft bg-surface-raised px-3 py-2">
+        <summary className="cursor-pointer list-none text-[11px] font-medium text-ink-dim marker:content-none [&::-webkit-details-marker]:hidden">
+          <span className="inline-flex items-center gap-1.5">
+            <ChevronRightIcon
+              size={11}
+              className="text-ink-faint transition-transform group-open:rotate-90"
+            />
+            {t("memory.inspector.infoTitle")}
+          </span>
+        </summary>
+        <dl className="mt-2.5 space-y-1.5 border-t border-hairline-soft pt-2.5 text-[11px]">
           <Row
             label={t("memory.inspector.exe")}
             value={proc.exe ?? t("common.state.unavailable")}
@@ -1136,7 +1164,7 @@ function ProcessInspector({ proc, onBack }: { proc: ProcMem; onBack: () => void 
             {t("memory.inspector.deepUnavailable")}
           </p>
         ) : null}
-      </section>
+      </details>
     </div>
   );
 }

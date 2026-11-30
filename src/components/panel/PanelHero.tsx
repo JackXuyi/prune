@@ -128,7 +128,7 @@ function RingCell({
           >
             {pct ?? "—"}
           </b>
-          {pct != null ? <small className="text-[8px] text-ink-faint">%</small> : null}
+          {pct != null ? <small className="text-[9.5px] text-ink-faint">%</small> : null}
         </span>
       </span>
       <span className="mt-1 flex items-center gap-1 text-[10px] font-semibold text-ink-dim">
@@ -189,7 +189,7 @@ export function PanelPortBand({
         <span className="min-w-0 flex-1 truncate text-[9.5px] text-ink-faint">
           {t("common.state.notScanned")}
         </span>
-        <span className="shrink-0 text-[9px] text-ink-faint/80">{t("panel.portsBand.scanHint")}</span>
+        <span className="shrink-0 text-[9.5px] text-ink-faint/80">{t("panel.portsBand.scanHint")}</span>
       </button>
     );
   }

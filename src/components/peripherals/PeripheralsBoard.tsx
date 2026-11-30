@@ -3,8 +3,9 @@ import { useEffect, useState } from "react";
 import { formatClock } from "../../lib/format";
 import { useI18n } from "../../i18n/store";
 import type { AudioDevice, BTDevice, EpSnapshot, USBDevice } from "../../types/peripheral";
-import { Badge } from "../primitives";
+import { Badge, Btn } from "../primitives";
 import { BatteryIcon, ChevronRightIcon, DeviceIcon, HeadphonesIcon, UsbIcon } from "../icons";
+import { EmptyState } from "../EmptyArt";
 import { RibbonChip, RibbonSeg, RibbonShell, RibbonValue } from "../Ribbon";
 import { MeterBar } from "../charts/MeterBar";
 import { MiniGauge } from "../stats/MiniGauge";
@@ -44,12 +45,29 @@ export function PeripheralsBoard() {
   const [detail, setDetail] = useState<DeviceEntry | null>(null);
 
   if (!snapshot) {
-    // 首轮采样未到 / 开关关闭：一行状态说明，不画假设备
+    // ui-polish-v6 P3：等待 / 开关关闭 → EmptyState（不画假设备）
     return (
-      <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pt-3 pb-3">
-        <p className="mt-10 text-center text-[11px] text-ink-faint">
-          {enabled ? t("peripherals.waiting") : t("peripherals.switchOff")}
-        </p>
+      <div
+        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pt-3 pb-3"
+        aria-busy={enabled}
+      >
+        {enabled ? (
+          <EmptyState art="scan" title={t("peripherals.waiting")} />
+        ) : (
+          <EmptyState
+            art="no-device"
+            title={t("peripherals.switchOff")}
+            description={t("peripherals.switchOffNote")}
+            action={
+              <Btn
+                variant="primary"
+                onClick={() => window.dispatchEvent(new CustomEvent("prune:open-settings"))}
+              >
+                {t("peripherals.goSettings")}
+              </Btn>
+            }
+          />
+        )}
       </div>
     );
   }
@@ -85,7 +103,7 @@ export function PeripheralsBoard() {
           ))}
         </div>
       ) : (
-        <p className="mt-8 text-center text-[11px] text-ink-faint">{t("peripherals.noneFound")}</p>
+        <EmptyState art="no-device" title={t("peripherals.noneFound")} />
       )}
       {detail ? <DeviceDetailModal entry={detail} onClose={() => setDetail(null)} /> : null}
     </div>
@@ -397,7 +415,7 @@ function DeviceDetailModal({ entry, onClose }: { entry: DeviceEntry; onClose: ()
                       color={p.pct <= 20 ? "var(--color-warn)" : EP_COLOR}
                       size={24}
                       stroke={2.2}
-                      icon={<span className="text-[8px] leading-none font-medium">{p.label}</span>}
+                      icon={<span className="text-[9.5px] leading-none font-medium">{p.label}</span>}
                       ariaLabel={`${p.label} ${p.pct}%`}
                     />
                     <span className="font-mono text-[10.5px] leading-none tabular-nums text-ink-dim">{p.pct}%</span>
