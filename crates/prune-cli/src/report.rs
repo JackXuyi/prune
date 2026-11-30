@@ -328,7 +328,7 @@ fn mask_private_ips_safe(md: &str) -> String {
             let mut octets = [0u32; 4];
             let mut j = i;
             let mut valid = true;
-            for oi in 0..4 {
+            for (oi, slot) in octets.iter_mut().enumerate() {
                 let mut val = 0u32;
                 let mut digits = 0;
                 while j < bytes.len() && bytes[j].is_ascii_digit() && digits < 3 {
@@ -340,7 +340,7 @@ fn mask_private_ips_safe(md: &str) -> String {
                     valid = false;
                     break;
                 }
-                octets[oi] = val;
+                *slot = val;
                 if oi < 3 {
                     if j < bytes.len() && bytes[j] == b'.' {
                         j += 1;
@@ -719,7 +719,10 @@ fn mem_section(it: &Collected, doc: &Value, l: &mut Ledger) -> String {
                 l.mark("prune doctor", path)
             )),
             None => {
-                let ratio = if t > 0 { u * 100 / t } else { 0 };
+                let ratio = u
+                    .checked_mul(100)
+                    .and_then(|n| n.checked_div(t))
+                    .unwrap_or(0);
                 first.push_str(&format!(
                     "swap 已用 {}{} / 共 {}{}，占比 {ratio}%{}；",
                     fmt_bytes(u),
@@ -1162,7 +1165,7 @@ mod tests {
     use serde_json::json;
 
     /// 用 raw fixture（scripts/report-sample 产物）走一遍完整组装
-    fn fixture_collected(key: &'static str, cmd: &'static str, raw: &str) -> Collected {
+    fn fixture_collected(key: &'static str, cmd: &'static str, data: Value) -> Collected {
         Collected {
             key,
             cmd,
@@ -1170,36 +1173,103 @@ mod tests {
             degraded: false,
             note: String::new(),
             ms: 1000,
-            data: Some(serde_json::from_str(raw).unwrap()),
+            data: Some(data),
         }
     }
 
+    /// 仓内最小契约 fixture（不依赖 gitignore 的 `output/report-sample`，CI 可编）。
     fn fixture_items() -> Vec<Collected> {
         vec![
             fixture_collected(
                 "mem",
                 "prune mem",
-                include_str!("../../../output/report-sample/raw/mem.json"),
+                json!({
+                    "schemaVersion": 1,
+                    "physicalTotal": 34359738368u64,
+                    "pressure": { "level": "Warning", "metric": "vm.memory_pressure" },
+                    "swap": { "used": 17179869184u64, "total": 18253611008u64 },
+                    "families": [{ "name": "Cursor", "footprint": 4294967296u64 }],
+                    "topSwapped": [{ "name": "node", "swapped": 1073741824u64 }]
+                }),
             ),
             fixture_collected(
                 "port",
                 "prune port --conflicts",
-                include_str!("../../../output/report-sample/raw/port.json"),
+                json!({
+                    "schemaVersion": 1,
+                    "at": 1794901462u64,
+                    "conflicts": [],
+                    "coverage": { "attributed": 30, "listenTotal": 30, "note": null }
+                }),
             ),
             fixture_collected(
                 "projects",
                 "prune projects --days 90",
-                include_str!("../../../output/report-sample/raw/projects.json"),
+                json!({
+                    "schemaVersion": 1,
+                    "from": "2026-08-01",
+                    "days": 90,
+                    "projects": [
+                        { "name": "prune", "path": "~/Desktop/git/prune", "deltaBytes": 1048576 }
+                    ]
+                }),
             ),
             fixture_collected(
                 "scan",
                 "prune scan",
-                include_str!("../../../output/report-sample/raw/scan.json"),
+                json!({
+                    "schemaVersion": 1,
+                    "scannedAt": 1794901460u64,
+                    "scanElapsedMs": 12000,
+                    "volume": { "totalBytes": 500000000000u64, "availableBytes": 68000000000u64 },
+                    "totals": {
+                        "reclaimable": 33826428112u64,
+                        "l2": 20000000000u64,
+                        "l3": 10000000000u64,
+                        "l4": 3826428112u64
+                    },
+                    "groups": [
+                        {
+                            "key": "npm", "label": "npm 缓存", "level": "L2",
+                            "cleanable": true, "totalBytes": 5000000000u64
+                        }
+                    ],
+                    "dup": { "totalBytes": 0, "advice": null },
+                    "projects": [],
+                    "configNotes": [],
+                    "incremental": false
+                }),
             ),
             fixture_collected(
                 "doctor",
                 "prune doctor",
-                include_str!("../../../output/report-sample/raw/doctor.json"),
+                json!({
+                    "schemaVersion": 1,
+                    "at": 1794901476u64,
+                    "elapsedMs": 23135,
+                    "coverage": {
+                        "disk": { "state": "ok", "elapsedMs": 12788 },
+                        "mem": { "state": "ok", "elapsedMs": 4 },
+                        "net": { "state": "ok", "elapsedMs": 10208 },
+                        "port": { "state": "ok", "elapsedMs": 134 }
+                    },
+                    "findings": [
+                        {
+                            "id": "disk.volume_low", "domain": "disk", "severity": "warn",
+                            "title": "可用 15%", "evidence": [],
+                            "next": ["prune reclaim --level green"]
+                        },
+                        {
+                            "id": "mem.swap_high", "domain": "mem", "severity": "warn",
+                            "title": "swap 使用 93%", "evidence": []
+                        },
+                        {
+                            "id": "net.verdict", "domain": "net", "severity": "ok",
+                            "title": "出口正常",
+                            "evidence": [{ "label": "gateway", "value": "192.168.1.1" }]
+                        }
+                    ]
+                }),
             ),
         ]
     }
