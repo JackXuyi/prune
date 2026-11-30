@@ -1001,9 +1001,12 @@ fn assemble(items: &[Collected], cli_version: &str, do_redact: bool) -> String {
     parts.push(caliber_section());
     parts.push(baseline_section());
     let md = parts.join("\n\n---\n\n") + "\n";
-    if do_redact { redact(&md) } else { md }
+    if do_redact {
+        redact(&md)
+    } else {
+        md
+    }
 }
-
 
 fn write_output(path: &Path, content: &str) -> Result<(), String> {
     if let Some(parent) = path.parent() {
@@ -1329,5 +1332,4 @@ mod tests {
             "中文192.168.x.x中文"
         );
     }
-
 }

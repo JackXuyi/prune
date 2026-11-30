@@ -309,10 +309,9 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
             }
             let modes = [conflicts, idle, drift].iter().filter(|x| **x).count();
             if modes > 1 {
-                return Err(
-                    "--conflicts / --idle / --drift 互斥，一次只选一种读数\n{}".to_string()
-                        + &usage(),
-                );
+                return Err("--conflicts / --idle / --drift 互斥，一次只选一种读数\n{}"
+                    .to_string()
+                    + &usage());
             }
             Ok(Command::Port {
                 port,
@@ -624,9 +623,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
                     "--no-redact" => redact = false,
                     "--out" => {
                         i += 1;
-                        let v = all
-                            .get(i)
-                            .ok_or_else(|| "--out 需要一个路径".to_string())?;
+                        let v = all.get(i).ok_or_else(|| "--out 需要一个路径".to_string())?;
                         out = Some(PathBuf::from(v));
                     }
                     other => return Err(format!("report 不认识参数 {other:?}\n{}", usage())),
@@ -1958,7 +1955,9 @@ fn cmd_port_idle(snap: &net::PortSnapshot, only: Option<u16>, json: bool) -> i32
     }
     if report.items.is_empty() {
         println!("当前没有闲置 / 孤儿嫌疑证据（idle_now 或 orphan_suspect）。");
-        println!("  口径：项目监听 ESTABLISHED=0 → idle_now；ppid=1 且像开发运行时 → orphan_suspect。");
+        println!(
+            "  口径：项目监听 ESTABLISHED=0 → idle_now；ppid=1 且像开发运行时 → orphan_suspect。"
+        );
         println!("  只读归因，不代杀。");
         return 0;
     }
@@ -1969,10 +1968,7 @@ fn cmd_port_idle(snap: &net::PortSnapshot, only: Option<u16>, json: bool) -> i32
         report.orphan_suspect
     );
     for it in &report.items {
-        let pid = it
-            .pid
-            .map(|p| p.to_string())
-            .unwrap_or_else(|| "—".into());
+        let pid = it.pid.map(|p| p.to_string()).unwrap_or_else(|| "—".into());
         let proj = it
             .project_label
             .as_ref()

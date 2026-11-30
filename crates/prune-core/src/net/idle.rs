@@ -238,9 +238,7 @@ pub fn test_entry(
             comm: comm.into(),
             start_time: 0,
             project: project.map(|p| p.into()),
-            project_label: project.map(|p| {
-                p.rsplit('/').next().unwrap_or(p).to_string()
-            }),
+            project_label: project.map(|p| p.rsplit('/').next().unwrap_or(p).to_string()),
         }],
         conns,
         exposure: BindScope::Loopback,

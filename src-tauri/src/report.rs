@@ -92,7 +92,11 @@ pub fn report_cli_detect() -> Option<CliInfo> {
     detect_cli()
 }
 
-fn run_with_timeout(bin: &str, args: &[&str], timeout: Duration) -> Result<(String, String, i32), String> {
+fn run_with_timeout(
+    bin: &str,
+    args: &[&str],
+    timeout: Duration,
+) -> Result<(String, String, i32), String> {
     let (tx, rx) = mpsc::channel();
     let bin = bin.to_string();
     let args: Vec<String> = args.iter().map(|s| s.to_string()).collect();
@@ -181,10 +185,7 @@ mod tests {
 
     #[test]
     fn parse_version_accepts_new_and_rejects_old() {
-        assert_eq!(
-            parse_version("prune v0.18.0\n").as_deref(),
-            Some("v0.18.0")
-        );
+        assert_eq!(parse_version("prune v0.18.0\n").as_deref(), Some("v0.18.0"));
         assert_eq!(parse_version("prune v0.17.9\n"), None);
         assert_eq!(parse_version("not a version"), None);
     }
