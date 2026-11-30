@@ -4,6 +4,12 @@ import type { ReactNode } from "react";
 
 import { useI18n } from "../i18n/store";
 import type { PressureLevel } from "../types/mem";
+import {
+  UI_TONE_BADGE,
+  UI_TONE_FILL,
+  UI_TONE_TEXT,
+  type UiTone,
+} from "../lib/uiTone";
 
 /**
  * UI v5 基础组件库（spec §3）。
@@ -13,28 +19,11 @@ import type { PressureLevel } from "../types/mem";
  * 一律不改**，只允许扩展 —— 它们被 9 个文件引用，签名一动手就要跟着改 9 处。
  */
 
-/** 语义色。cpu / port 是 v5 新增的域色档：端口不再借 warn，避免与真实告警撞色 */
-export type Tone = "accent" | "warn" | "danger" | "info" | "neutral" | "cpu" | "port";
+/** @deprecated 使用 `UiTone`（`lib/uiTone`）；此处 re-export 保兼容 */
+export type Tone = UiTone;
 
-const badgeTone: Record<Tone, string> = {
-  accent: "bg-accent/12 text-accent",
-  warn: "bg-warn/12 text-warn",
-  danger: "bg-danger/12 text-danger",
-  info: "bg-info/12 text-info",
-  neutral: "bg-chip text-ink-dim",
-  cpu: "bg-cpu-soft text-domain-cpu",
-  port: "bg-port-soft text-domain-port",
-};
-
-const barTone: Record<Tone, string> = {
-  accent: "bg-accent",
-  warn: "bg-warn",
-  danger: "bg-danger",
-  info: "bg-info",
-  neutral: "bg-ink-faint",
-  cpu: "bg-domain-cpu",
-  port: "bg-domain-port",
-};
+const badgeTone = UI_TONE_BADGE;
+const barTone = UI_TONE_FILL;
 
 /** 小徽标：用于口径标注、占比、状态。无边框，只有一层淡底色 */
 export function Badge({
@@ -163,23 +152,11 @@ export function Stat({
   hint?: string;
   tone?: Tone;
 }) {
-  const valueTone =
-    tone === "warn"
-      ? "text-warn"
-      : tone === "danger"
-        ? "text-danger"
-        : tone === "accent"
-          ? "text-accent"
-          : tone === "cpu"
-            ? "text-domain-cpu"
-            : tone === "port"
-              ? "text-domain-port"
-              : "text-ink";
   return (
     <div>
       <div className="text-[10px] tracking-wide text-ink-faint">{label}</div>
       <div className="mt-1.5 flex items-baseline gap-1">
-        <span className={`font-mono text-[19px] leading-none tabular-nums ${valueTone}`}>
+        <span className={`font-mono text-[19px] leading-none tabular-nums ${UI_TONE_TEXT[tone]}`}>
           {value}
         </span>
         {unit ? <span className="text-[11px] text-ink-faint">{unit}</span> : null}
