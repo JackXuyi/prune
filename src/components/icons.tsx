@@ -163,7 +163,10 @@ export function FileIcon(props: IconProps) {
 
 /* ---- UI v4 图标 rail 导航（ui-redesign-v4-plan.md §4.1） ---- */
 
-/** 总览：仪表盘四格（大小不一，暗示「汇总」而非「列表」） */
+/**
+ * 总览：仪表盘四格（大小不一，暗示「汇总」而非「列表」）。
+ * Rail 已改用 ActivityIcon 拉开与 AppsIcon 的形差；本图标保留给其它入口复用。
+ */
 export function OverviewIcon(props: IconProps) {
   return (
     <Svg {...props}>
@@ -292,13 +295,18 @@ export function GlobeIcon(props: IconProps) {
   );
 }
 
-/** 端口：插孔两端（谁占着 3000） */
+/**
+ * 端口：面板插孔（矩形面板 + 针孔），避免旧 U 形在 18px 下被读成耳机。
+ * 语义仍是「谁占着 3000」的物理端口位。
+ */
 export function PortJackIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <path d="M4 17v-6a8 8 0 0 1 16 0v6" />
-      <path d="M4 17h4v3H4z" />
-      <path d="M16 17h4v3h-4z" />
+      <rect x="5" y="3" width="14" height="18" rx="2.5" />
+      <circle cx="9.5" cy="10" r="1.35" fill="currentColor" stroke="none" />
+      <circle cx="14.5" cy="10" r="1.35" fill="currentColor" stroke="none" />
+      <path d="M8 15.5h8" />
+      <path d="M9.5 18h5" />
     </Svg>
   );
 }
@@ -336,25 +344,29 @@ export function RouterIcon(props: IconProps) {
   );
 }
 
-/** 设置齿轮（原 MainWindow 内联 svg 提为组件，rail 复用） */
+/**
+ * 设置齿轮（简化齿廓：外环齿 + 中心孔，16–18px 不糊）。
+ * 旧版单 path 齿细节过密，rail 上易糊成灰点。
+ */
 export function GearIcon(props: IconProps) {
   return (
     <Svg {...props}>
-      <circle cx="12" cy="12" r="3" />
-      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.01a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.01a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.01a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+      <path d="M12 3.2 13.2 5.5l2.5-.4 1.3 2.2 2.3 1.1-.6 2.4 1.7 1.8-1.7 1.8.6 2.4-2.3 1.1-1.3 2.2-2.5-.4L12 20.8l-1.2-2.3-2.5.4-1.3-2.2-2.3-1.1.6-2.4L3.6 12l1.7-1.8-.6-2.4 2.3-1.1 1.3-2.2 2.5.4Z" />
+      <circle cx="12" cy="12" r="3.2" />
     </Svg>
   );
 }
 
-/** 设备：显示器 + 机身（本机硬件 + 局域网设备共用一个语义位） */
+/**
+ * 设备：纯显示器（本机硬件 + 局域网共用语义位）。
+ * 不再内嵌 Wi‑Fi 弧——避免与「网络」rail 抢语义；LAN 交给页内 Ribbon。
+ */
 export function DeviceIcon(props: IconProps) {
   return (
     <Svg {...props}>
       <rect x="3" y="4" width="18" height="12" rx="2" />
       <path d="M12 16v3" />
       <path d="M8 21h8" />
-      <path d="M8.5 11.2a5 5 0 0 1 7 0" />
-      <circle cx="12" cy="13" r="0.9" fill="currentColor" stroke="none" />
     </Svg>
   );
 }

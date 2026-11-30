@@ -3,7 +3,8 @@
  *
  * - 图标先于文字被识别；文字全部降级为 hover tooltip（title）
  * - 选中态：左侧 2.5px 域色发光竖条 + 域色图标配色（颜色即语义 §3.2）
- * - ⌘1–7 快捷键仍在 MainWindow（rail 只负责呈现），底部固定设置齿轮
+ * - 总览用中性 ink，不与存储抢 accent 绿（rail 图标语义复盘 2026-11-30）
+ * - ⌘1–8 快捷键仍在 MainWindow（rail 只负责呈现），底部固定设置齿轮
  * - 刷新 / 口径 Badge / 返回按钮留在内容列标题栏——它们是「当前页」的属性，
  *   不是「全局导航」的属性
  *
@@ -15,16 +16,16 @@ import type { ReactNode } from "react";
 import { useI18n } from "../i18n/store";
 import type { NoParamKey } from "../i18n/types";
 import {
+  ActivityIcon,
   AppsIcon,
-  DatabaseIcon,
   DeviceIcon,
+  DiskIcon,
   GearIcon,
-  GlobeIcon,
-  MemoryCloudIcon,
-  OverviewIcon,
+  MemoryFreeIcon,
   PortJackIcon,
   ScissorsIcon,
   UsbIcon,
+  WifiIcon,
 } from "./icons";
 
 export type RailTab = "stats" | "resources" | "memory" | "disk" | "net" | "ports" | "device" | "peripherals";
@@ -39,14 +40,18 @@ interface RailItem {
 }
 
 const ITEMS: RailItem[] = [
-  { id: "stats", labelKey: "nav.stats", hintKey: "nav.statsHint", icon: OverviewIcon, color: "var(--color-accent)" },
+  // 总览：脉搏（与应用四宫格形差）；色用 ink，把 accent 绿留给「存储 / 可回收」
+  { id: "stats", labelKey: "nav.stats", hintKey: "nav.statsHint", icon: ActivityIcon, color: "var(--color-ink)" },
   { id: "resources", labelKey: "nav.resources", hintKey: "nav.resourcesHint", icon: AppsIcon, color: "var(--color-domain-cpu)" },
-  { id: "memory", labelKey: "nav.memory", hintKey: "nav.memoryHint", icon: MemoryCloudIcon, color: "var(--color-info)" },
-  { id: "disk", labelKey: "nav.disk", hintKey: "nav.diskHint", icon: DatabaseIcon, color: "var(--color-accent)" },
-  { id: "net", labelKey: "nav.net", hintKey: "nav.netHint", icon: GlobeIcon, color: "var(--color-domain-net)" },
+  // 内存：水位线（占用/可用），不用云——云易被读成同步/网盘
+  { id: "memory", labelKey: "nav.memory", hintKey: "nav.memoryHint", icon: MemoryFreeIcon, color: "var(--color-info)" },
+  // 存储：硬盘盒，贴「可回收 / 清理」主张；accent 绿独占行动域
+  { id: "disk", labelKey: "nav.disk", hintKey: "nav.diskHint", icon: DiskIcon, color: "var(--color-accent)" },
+  // 网络：本机链路/速率，不用地球（地球偏「上公网」）
+  { id: "net", labelKey: "nav.net", hintKey: "nav.netHint", icon: WifiIcon, color: "var(--color-domain-net)" },
   { id: "ports", labelKey: "nav.ports", hintKey: "nav.portsHint", icon: PortJackIcon, color: "var(--color-domain-port)" },
   { id: "device", labelKey: "nav.device", hintKey: "nav.deviceHint", icon: DeviceIcon, color: "var(--color-domain-device)" },
-  // m21 外设页：与设备页同域色——都是「设备」语义域
+  // m21 外设：Usb 表「插上/连上」；与设备同域色，靠形区分（不改色相以免拆域）
   { id: "peripherals", labelKey: "nav.peripherals", hintKey: "nav.peripheralsHint", icon: UsbIcon, color: "var(--color-domain-device)" },
 ];
 
@@ -65,9 +70,9 @@ export function RailNav({
       className="flex w-[58px] shrink-0 flex-col items-center border-r border-hairline-soft bg-black/[0.18] pt-[44px] pb-2"
       aria-label={t("nav.mainAria")}
     >
-      {/* Logo：无交互（点击无动作，沿用 UX v3 §5.1） */}
+      {/* Logo：无交互（点击无动作，沿用 UX v3 §5.1）；尺寸与设置齿轮对齐 16 */}
       <span className="mb-3 grid size-10 place-items-center" title="Prune">
-        <ScissorsIcon size={17} className="text-accent" />
+        <ScissorsIcon size={16} className="text-accent" />
       </span>
 
       <div role="tablist" aria-orientation="vertical" className="flex flex-col items-center">
@@ -95,7 +100,7 @@ export function RailNav({
                 style={{ background: it.color, boxShadow: `0 0 10px ${it.color}` }}
               />
             ) : null}
-            <Icon size={19} />
+            <Icon size={18} />
           </button>
         );
       })}
@@ -110,7 +115,7 @@ export function RailNav({
         aria-label={t("nav.settings")}
         className="grid size-10 place-items-center rounded-[10px] text-ink-faint transition-colors hover:bg-chip hover:text-ink-dim"
       >
-        <GearIcon size={17} />
+        <GearIcon size={16} />
       </button>
     </nav>
   );
