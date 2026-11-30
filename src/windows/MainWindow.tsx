@@ -5,7 +5,6 @@ import { listen } from "@tauri-apps/api/event";
 import { AppResourceBoard } from "../components/AppResourceGrid";
 import { AppDetail } from "../components/appdetail/AppDetail";
 import { DeviceBoard } from "../components/DeviceBoard";
-import { PeripheralsBoard } from "../components/peripherals/PeripheralsBoard";
 import { FamilyInspector } from "../components/memory/FamilyInspector";
 import { FamilyList } from "../components/memory/FamilyList";
 import { Overview } from "../components/memory/MemOverview";
@@ -41,10 +40,14 @@ import { totalOf, type ProcMem } from "../types/mem";
  * - 「内存·应用」+「内存·概况」合并为「内存」（列表 + 详情）
  * - 「设置」撤出一级导航，移到标题栏齿轮弹层
  */
-type MainTab = "stats" | "resources" | "memory" | "disk" | "net" | "ports" | "device" | "peripherals";
+type MainTab = "stats" | "resources" | "memory" | "disk" | "net" | "ports" | "device";
 
-/** ⌘1–⌘8 的切换顺序（UX v3 §5.5；设备页后加入，外设页 m21 排在设备之后） */
-const TAB_ORDER: MainTab[] = ["stats", "resources", "memory", "disk", "net", "ports", "device", "peripherals"];
+/**
+ * ⌘1–⌘7 的切换顺序（UX v3 §5.5；设备页后加入）。
+ * 外设页（m21）代码与 i18n 保留、导航冻结——2026-11-30 P0「停外围、抢日用」：
+ * 不进 rail、不进快捷键；深链若仍带 peripherals 会落到设备页（见 mapExternalTab）。
+ */
+const TAB_ORDER: MainTab[] = ["stats", "resources", "memory", "disk", "net", "ports", "device"];
 /** tab 名与 rail 共用 nav.* —— 两处分开写迟早会有一处忘了改 */
 const TAB_LABEL: Record<MainTab, NoParamKey> = {
   stats: "nav.stats",
@@ -54,7 +57,6 @@ const TAB_LABEL: Record<MainTab, NoParamKey> = {
   net: "nav.net",
   ports: "nav.ports",
   device: "nav.device",
-  peripherals: "nav.peripherals",
 };
 
 /** 顶栏副标：与 RailNav 的 hover hint 同源，避免两处各写一份说明 */
@@ -66,7 +68,6 @@ const TAB_HINT: Record<MainTab, NoParamKey> = {
   net: "nav.netHint",
   ports: "nav.portsHint",
   device: "nav.deviceHint",
-  peripherals: "nav.peripheralsHint",
 };
 
 /**
@@ -75,6 +76,8 @@ const TAB_HINT: Record<MainTab, NoParamKey> = {
  * Rust 侧只转发字符串（commands.rs:open_main），所以协议兼容不需要动 Rust。
  */
 function mapExternalTab(payload: string): MainTab | null {
+  // 外设导航已冻结：历史/深链落设备页（同域「本机硬件」），不复活一级入口
+  if (payload === "peripherals") return "device";
   const t = payload === "port" ? "ports" : payload === "apps" || payload === "overview" ? "memory" : payload;
   return (TAB_ORDER as string[]).includes(t) ? (t as MainTab) : null;
 }
@@ -359,9 +362,10 @@ export function MainWindow() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const meta = e.metaKey || e.ctrlKey;
-      if (meta && e.key >= "1" && e.key <= "8") {
+      const tabIdx = Number(e.key);
+      if (meta && tabIdx >= 1 && tabIdx <= TAB_ORDER.length) {
         e.preventDefault();
-        const next = TAB_ORDER[Number(e.key) - 1];
+        const next = TAB_ORDER[tabIdx - 1];
         if (next) {
           setTab(next);
           setBackTo(null);
@@ -435,7 +439,7 @@ export function MainWindow() {
           ) : null}
           {/* 设备页 / 外设页无全局刷新（DeviceBoard / PeripheralsBoard 注释）：
               按钮整颗隐藏，不放假动作 */}
-          {tab !== "device" && tab !== "peripherals" ? (
+          {tab !== "device" ? (
             <button
               type="button"
               onClick={onRefresh}
@@ -464,7 +468,11 @@ export function MainWindow() {
         ) : null}
 
         {tab === "stats" ? (
-          <StatsBoard onDrill={(t) => go(t, "stats")} refreshNonce={statsNonce} />
+          <StatsBoard
+            onDrill={(t) => go(t, "stats")}
+            refreshNonce={statsNonce}
+            onFocusPort={(port) => setPortFocus(port)}
+          />
         ) : tab === "resources" ? (
           appDetail ? (
             <AppDetail
@@ -513,11 +521,8 @@ export function MainWindow() {
         ) : tab === "device" ? (
           // 设备页（M-设备栏）：本机硬件 + 局域网设备。无全局刷新——
           // 硬件低频自轮询、局域网有显式扫描按钮，各段自己负责数据新鲜度
+          // 拓扑入口仍休眠（showTopoToggle=false）；外设一级导航已冻结
           <DeviceBoard />
-        ) : tab === "peripherals" ? (
-          // 外设页（m21，docs/m21-peripherals-plan.md）：蓝牙 / USB / 音频
-          // 外接设备。同样无全局刷新（15 s 门控自轮询）
-          <PeripheralsBoard />
         ) : (
           // 内存页（eul 重设计 · memory-eul-mockup.html）：左栏家族列表 + 右栏
           //（状态带 → 构成 Hero → 双磁贴 → 泄漏带 → 换出大户；选中进程后为详情）

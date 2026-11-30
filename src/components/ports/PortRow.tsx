@@ -86,10 +86,13 @@ function whyToneClass(kind: WhyKind): string {
 
 export function PortRow({
   entry,
+  highlighted = false,
   onOpenProcess,
   onKill,
 }: {
   entry: PortEntry;
+  /** 深链定位高亮（总览/菜单栏/灵动岛 → 本行） */
+  highlighted?: boolean;
   onOpenProcess: (pid: number) => void;
   onKill: (binding: PortBinding, port: number, x: number, y: number) => void;
 }) {
@@ -155,7 +158,7 @@ export function PortRow({
     : "";
 
   return (
-    <li>
+    <li data-port={entry.port}>
       <div
         onDoubleClick={() => {
           if (primary?.pid != null) onOpenProcess(primary.pid);
@@ -166,7 +169,9 @@ export function PortRow({
           onKill(primary, entry.port, e.clientX, e.clientY);
         }}
         title={killable ? t("ports.row.hintKillable") : t("ports.row.hintLocked")}
-        className={`group ${PORT_ROW_COLS} rounded-md px-2 py-1.5 transition-colors hover:bg-chip`}
+        className={`group ${PORT_ROW_COLS} rounded-md px-2 py-1.5 transition-colors hover:bg-chip ${
+          highlighted ? "bg-danger/[0.10] ring-1 ring-danger/35" : ""
+        }`}
       >
         <span className="flex items-baseline gap-1">
           <span className="font-mono text-[15px] leading-none font-semibold tabular-nums text-ink">

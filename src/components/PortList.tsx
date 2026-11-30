@@ -40,20 +40,40 @@ export function PortBoard({
   const focusQuery = usePortStore((s) => s.focusQuery);
   const clearFocus = usePortStore((s) => s.clearFocus);
   const [query, setQuery] = useState("");
+  /** 深链高亮的端口号（菜单栏/总览/灵动岛 → 本页）；几秒后熄灭，不挡后续操作 */
+  const [highlightPort, setHighlightPort] = useState<number | null>(null);
   // ⌘F 聚焦搜索框（UX v3 §5.5）：主窗口全局派发 prune:focus-search
   const searchRef = useRef<HTMLInputElement>(null);
+  const listRef = useRef<HTMLUListElement>(null);
   useEffect(() => {
     const onFocus = () => searchRef.current?.focus();
     window.addEventListener("prune:focus-search", onFocus);
     return () => window.removeEventListener("prune:focus-search", onFocus);
   }, []);
 
-  // 从应用行点端口徽标跳进来：预填搜索词并展开（否则命中的行可能还在折叠区里）
+  // 从总览/菜单栏/应用徽标跳进来：预填搜索词、高亮行并滚入视口（≤2 次点击验收）。
+  // 有查询词时 visible = 跨层 filtered，折叠层命中也会出现，不必强行展开折叠区。
   useEffect(() => {
     if (!focusQuery) return;
     setQuery(focusQuery);
+    const n = Number(focusQuery);
+    if (Number.isFinite(n) && n > 0) setHighlightPort(n);
     clearFocus();
   }, [focusQuery, clearFocus]);
+
+  useEffect(() => {
+    if (highlightPort == null) return;
+    const timer = window.setTimeout(() => setHighlightPort(null), 4500);
+    return () => window.clearTimeout(timer);
+  }, [highlightPort]);
+
+  useEffect(() => {
+    if (highlightPort == null || !listRef.current) return;
+    const el = listRef.current.querySelector(`[data-port="${highlightPort}"]`);
+    if (el instanceof HTMLElement) {
+      el.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
+  }, [highlightPort, query]);
 
   // 搜索：端口号 / 进程名 / 项目名 / pid 都能搜——用户手里只有其中一种线索
   const entries = snapshot?.entries ?? [];
@@ -229,11 +249,12 @@ export function PortBoard({
                 <span className={PORT_COL_PROJECT}>{t("ports.col.project")}</span>
                 <span className="text-right">{t("ports.col.conns")}</span>
               </div>
-              <ul>
+              <ul ref={listRef}>
                 {visible.map((e) => (
                   <PortRow
                     key={`${e.port}-${e.proto}`}
                     entry={e}
+                    highlighted={highlightPort === e.port}
                     onOpenProcess={onOpenProcess}
                     onKill={onKill}
                   />
@@ -260,6 +281,7 @@ export function PortBoard({
                         <PortRow
                           key={`${e.port}-${e.proto}`}
                           entry={e}
+                          highlighted={highlightPort === e.port}
                           onOpenProcess={onOpenProcess}
                           onKill={onKill}
                         />

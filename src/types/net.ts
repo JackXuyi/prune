@@ -796,3 +796,23 @@ export function portConflicts(entries: PortEntry[]): PortConflict[] {
   }
   return out.sort((a, b) => a.port - b.port);
 }
+
+/**
+ * 日用入口行（总览本地服务卡 / 菜单栏本地服务段共用）：
+ * 关注层 ∪ 冲突端口（冲突即使不在 watched 也纳入），冲突置顶、同级按端口号。
+ * 同一端口优先取 TCP 行（冲突口径只认 TCP）。
+ */
+export function localServiceEntries(entries: PortEntry[]): PortEntry[] {
+  const conflictPorts = new Set(portConflicts(entries).map((c) => c.port));
+  const byPort = new Map<number, PortEntry>();
+  for (const e of entries) {
+    if (!e.watched && !conflictPorts.has(e.port)) continue;
+    const prev = byPort.get(e.port);
+    if (!prev || (e.proto === "tcp" && prev.proto !== "tcp")) byPort.set(e.port, e);
+  }
+  return [...byPort.values()].sort((a, b) => {
+    const ca = conflictPorts.has(a.port) ? 0 : 1;
+    const cb = conflictPorts.has(b.port) ? 0 : 1;
+    return ca - cb || a.port - b.port;
+  });
+}
