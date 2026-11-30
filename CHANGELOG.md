@@ -2,6 +2,23 @@
 
 所有可见变更记录于此。版本号由 `scripts/bump-version.mjs` 统一维护（package.json / tauri.conf.json / Cargo.toml 四文件一致：根 workspace `version` + src-tauri `[package] version`）。
 
+## 0.19.0
+
+### 日用端口前置 + Agent 只读归因
+
+- 端口冲突进入日常入口路径（≤2 点），外设/拓扑导航继续冻结——先保「谁占了端口」日用，不抢外围域版面
+- CLI / MCP 新增闲置与孤儿嫌疑只读归因（`port --idle` / `idle_servers`）：瞬时证据，不代杀、不开放删除
+
+### 统一体检报告导出（D-14）
+
+- 新增 `prune report [--md] [--json] [--out PATH]`：九段 Markdown / 契约 JSON 同源组装；GUI 设置页改为一次 spawn，不再各自拼装
+- 白名单补关键缺口（不拼条数）：`pip` / `uv` / `go-build`、Windsurf 四项 L2 缓存（不碰 User 状态）
+- README 源码版本对账进 `check-docs-honesty`（中英正文 ↔ `package.json`）
+
+### 检查更新改为主窗内嵌模态
+
+- 拆除独立 `update` WebView：托盘 / 设置「检查更新」亮主窗后开 `UpdateDialog` overlay，四态与 markdown 说明保留
+
 ## 0.18.0
 
 ### 端口页「局域网」子页下线（M22，[方案](./docs/m22-port-lan-dedup-plan.md)）
