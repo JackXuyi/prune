@@ -17,6 +17,7 @@ import { ReclaimBoard } from "../components/ReclaimBoard";
 import { MemExportButton } from "../components/MemExportButton";
 import { SettingsBoard } from "../components/SettingsBoard";
 import { StatsBoard } from "../components/StatsBoard";
+import { UpdateDialog } from "../components/UpdateDialog";
 import { RefreshIcon } from "../components/icons";
 import { Badge, ToastHost } from "../components/primitives";
 import { Alert } from "../components/ui/alert";
@@ -615,6 +616,9 @@ export function MainWindow() {
         ) : null}
 
         {killTarget ? <ProcKillMenu target={killTarget} onClose={() => setKillTarget(null)} /> : null}
+
+        {/* 检查更新：主窗内嵌模态（听 update://dialog；托盘也会先 show main） */}
+        <UpdateDialog />
       </div>
 
       {/* Toast 单例宿主（spec §3.8）：挂根节点，portal 到 body，不受任何 overflow/transform 裁切 */}

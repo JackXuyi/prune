@@ -465,7 +465,7 @@ export function updatePending(): Promise<UpdateStatus> {
   return invoke<UpdateStatus>("update_pending");
 }
 
-/** 检查更新并弹结果窗口（与托盘「检查更新」完全同一逻辑，供设置页调用） */
+/** 检查更新并开主窗内嵌结果模态（与托盘「检查更新」完全同一逻辑，供设置页调用） */
 export function updateCheckDialog(): Promise<void> {
   return invoke<void>("check_update_dialog");
 }

@@ -361,29 +361,6 @@ pub fn run() {
                 });
             }
 
-            // 更新弹窗：与 main 同样处理 Accessory 模式的 Space 切换 + 关闭改隐藏
-            #[cfg(target_os = "macos")]
-            if let Some(update_win) = app.get_webview_window("update") {
-                if let Ok(ns_window) = update_win.ns_window() {
-                    if !ns_window.is_null() {
-                        use objc2::rc::Retained;
-                        use objc2_app_kit::{NSWindow, NSWindowCollectionBehavior};
-                        if let Some(win) = unsafe { Retained::retain(ns_window as *mut NSWindow) } {
-                            win.setCollectionBehavior(
-                                NSWindowCollectionBehavior::MoveToActiveSpace
-                                    | NSWindowCollectionBehavior::FullScreenAuxiliary,
-                            );
-                        }
-                    }
-                }
-                let h = update_win.clone();
-                update_win.on_window_event(move |event| {
-                    if let tauri::WindowEvent::CloseRequested { api, .. } = event {
-                        api.prevent_close();
-                        let _ = h.hide();
-                    }
-                });
-            }
             Ok(())
         })
         .build(tauri::generate_context!())

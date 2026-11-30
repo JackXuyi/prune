@@ -9,7 +9,7 @@
  * 只在挂载时取一次：应用生命周期内版本不会变。
  *
  * 「检查更新」按钮与托盘菜单项复用同一条 Rust 逻辑（updateCheckDialog →
- * check_and_prompt）：点了弹原生对话框，发现新版 / 已是最新 / 出错都有反馈。
+ * check_and_prompt）：点了亮主窗并开内嵌 UpdateDialog，发现新版 / 已是最新 / 出错都有反馈。
  *
  * 「自身开销」四行（F19）：打开时拉一次，不轮询——这个数字不需要实时。
  * 缺数显示「暂无」而不是 0%（S3 纪律：不撒谎）；数字永远带口径与时间（S1）。
@@ -77,7 +77,7 @@ export function AboutSection() {
       note={version ? `v${version}` : "dev"}
       titleTooltip={t("settings.selfFootprint.sampleNote")}
     >
-      {/* 版本行 + 检查更新（与托盘菜单项复用同一条 Rust 逻辑 updateCheckDialog） */}
+      {/* 版本行 + 检查更新（与托盘共用 check_and_prompt → 主窗 UpdateDialog） */}
       <div className="flex items-center justify-between gap-2.5 py-1">
         <span className="text-[11.5px] text-ink">Prune</span>
         <button

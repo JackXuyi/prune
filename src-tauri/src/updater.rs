@@ -7,10 +7,10 @@
 //! - 托盘「检查更新」与面板入口复用同一套 `check_and_notify`，结果通过
 //!   事件广播给所有窗口；面板隐藏时事件照收，重开面板时还有
 //!   `update_pending` 兜底查询，状态不丢。
-//! - 手动检查的「点了必有回应」由独立 `update` WebView 窗口承载（原生
-//!   dialog 是纯文本，渲染不了 markdown）：Rust 把结果写进 `UpdateDialogState`
-//!   后 show 窗口，窗口 mount 后经 `update_dialog_data` 拉取，配合 `update://dialog`
-//!   事件刷新——不依赖事件重放，规避「窗口还没 listen 事件就发」的竞态。
+//! - 手动检查的「点了必有回应」由主窗内嵌 `UpdateDialog` 承载（原生 dialog
+//!   渲不了 markdown；不再开独立 WebView）：Rust 把结果写进 `UpdateDialogState`，
+//!   `tray::show_main` 后 emit `update://dialog`，前端开 overlay 并经
+//!   `update_dialog_data` pull——不依赖事件重放。
 //! - 启动静默检查：只在新版本可用时发事件打扰，已是最新则完全沉默。
 //! - 重启交给插件 `install()`（macOS/Linux 自动重启，Windows 跑完 NSIS
 //!   安装器后自启），Rust 侧不做手动 restart，避免与插件语义打架。
@@ -218,32 +218,30 @@ pub async fn check_and_notify(app: &AppHandle, manual: bool) -> Result<serde_jso
     }
 }
 
-/// 托盘 / 设置页「检查更新」入口：点击即 show `update` 窗口，检查在后台跑。
+/// 托盘 / 设置页「检查更新」入口：点击即亮主窗并开内嵌模态，检查在后台跑。
 ///
-/// 为什么换成 WebView 窗口而非原生 dialog：dialog 是纯文本，更新说明里的
-/// markdown（标题层级、加粗、行内代码、链接）全部退化成难看的字符；用户要
-/// 真正的 markdown 渲染 + 好看的样式。窗口在 tauri.conf.json 声明为
-/// `visible:false`，随 App 启动创建，前端 mount 后一直 listen `update://dialog`。
+/// 反馈面是主窗口内的 `UpdateDialog` overlay（不再单独开 `update` WebView）：
+/// 可渲染 markdown，托盘场景下通过 `tray::show_main` 保证主窗可见。
 ///
 /// 「点了就弹」的数据流（不等网络，先给反馈）：
-/// 1. **同步**：写入 `Checking` 态 → show 窗口 → emit `EVENT_DIALOG`。前端
-///    立即渲染「正在检查更新…」转圈，用户不必干等慢网络。
+/// 1. **同步**：写入 `Checking` 态 → show 主窗 → emit `EVENT_DIALOG`。前端
+///    立即开 overlay「正在检查更新…」转圈，用户不必干等慢网络。
 /// 2. **后台**：spawn 检查（结果已写入 `UpdateState` / 已广播既有事件），
 ///    组装 `UpdateDialogPayload` 写回 `UpdateDialogState`。
-/// 3. 再次 emit `EVENT_DIALOG`，窗口重新 pull 并按结果渲染：发现新版 →
+/// 3. 再次 emit `EVENT_DIALOG`，模态重新 pull 并按结果渲染：发现新版 →
 ///    立即更新 / 稍后；已是最新 → 好；出错 → 好。
 ///
-/// 窗口 mount 时会主动 pull 一次兜底，规避「窗口还没 listen 事件就发」的
-/// 竞态；检查至少几百 ms，足以让窗口完成 mount + listen。
+/// 主窗常驻挂载（隐藏不销毁），listen 在启动后即就绪；检查至少几百 ms，
+/// 足以覆盖 show 主窗到首帧之间的间隙。
 ///
-/// 三种结果都由前端窗口承载文案（i18n `update` namespace），Rust 只给结构化
+/// 三种结果都由前端模态承载文案（i18n `update` namespace），Rust 只给结构化
 /// 数据 + markdown 原文，不再维护一份 Rust 侧的文案树。
 pub fn check_and_prompt(app: &AppHandle) {
-    // 1. 立即反馈：checking 态 + show 窗口（全同步，不碰网络）
+    // 1. 立即反馈：checking 态 + 亮主窗（全同步，不碰网络）
     if let Some(state) = app.try_state::<std::sync::Arc<UpdateDialogState>>() {
         state.set(UpdateDialogPayload::Checking);
     }
-    show_update_window(app);
+    show_update_dialog(app);
 
     // 2. 后台检查：结果出来后写回 state 并 emit 通知窗口刷新
     let handle = app.clone();
@@ -278,23 +276,15 @@ pub fn check_and_prompt(app: &AppHandle) {
         if let Some(state) = handle.try_state::<std::sync::Arc<UpdateDialogState>>() {
             state.set(payload);
         }
-        // 窗口此时已 mount 且在 listen，emit 触发它重新 pull 拿到结果
+        // 主窗内 UpdateDialog 已 listen，emit 触发它重新 pull 拿到结果
         let _ = handle.emit(EVENT_DIALOG, ());
     });
 }
 
-/// show 更新窗口 + 置前；失败只记日志（不影响检查本身的事件契约）。
-fn show_update_window(app: &AppHandle) {
-    let Some(win) = app.get_webview_window("update") else {
-        eprintln!("[updater] 未找到 update 窗口（tauri.conf.json 应声明 label=update）");
-        return;
-    };
-    if let Err(e) = win.show() {
-        eprintln!("[updater] show update 窗口失败: {e}");
-        return;
-    }
-    let _ = win.set_focus();
-    // 通知已 mount 的窗口拉取新结果；窗口若恰好没监听到，mount 时的主动 pull 兜底
+/// 亮主窗并通知前端开检查更新模态；失败只记日志（不影响检查本身的事件契约）。
+fn show_update_dialog(app: &AppHandle) {
+    // 与托盘「打开主窗口」同一入口：Dock 前台形态 + 定位 + show/focus
+    crate::tray::show_main(app);
     let _ = app.emit(EVENT_DIALOG, ());
 }
 

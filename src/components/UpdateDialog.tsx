@@ -1,31 +1,16 @@
 /**
- * 独立「检查更新」弹窗窗口（docs/updater-plan.md）。
+ * 主窗口内「检查更新」模态（docs/updater-plan.md）。
  *
- * 版式（output/design/update-eul-mockup.html，W1 已验收）：每态同一骨架，
- * 状态色随态切换（checking=info / available=accent / upToDate=info / error=danger）：
- * - 顶栏 46px：状态色图标芯片 + 窗口名 + 关闭
- * - Hero 92px：App 图标（或 checking 的扫描环）+ 版本跃迁 v旧 → v新 + 状态徽标 + 口径行
- * - 说明区：唯一 flex:1 滚动区，Markdown 渲染；无说明不占位
- * - 底栏 56px：左下载进度（百分比是 downloaded÷total 的推导值，total 未知不显示）/ 右按钮组
+ * 替代独立 `update` WebView：托盘 / 设置点检查更新 → Rust 亮主窗并 emit
+ * `update://dialog` → 本组件开 overlay。四态与版式沿用原 UpdateWindow。
  *
- * 四态 + 三个局部态（installing / done / installError 覆盖在 available 上）：
- * - checking：扫描环 + 检查提示；只允许关闭（稍后）
- * - available：立即更新（下载安装并重启）/ 稍后
- * - upToDate：好
- * - error：错误详情卡 + 重试（复调 check_update_dialog，替代旧版只能关窗重开）/ 好
- *
- * 数据流：mount 后主动 `updateDialogData()` pull 一次（规避事件重放竞态），
- * 同时 listen `update://dialog`——Rust 在写入 state 并 show 窗口后 emit，
- * 已 mount 的窗口收到即重新拉。下载进度 / 完成走既有事件。
- *
- * 与托盘、设置页共用同一 Rust 逻辑（check_and_prompt），只是反馈从原生
- * dialog 换成这个 WebView 窗口。浏览器 dev 下可用 ?window=update 预览。
+ * 浏览器预览：`?updateDialog=1`（已是最新）/ `checking` / `available` / `error` /
+ * `installing`。
  */
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
-import { getCurrentWindow } from "@tauri-apps/api/window";
 
-import { Markdown } from "../components/Markdown";
+import { Markdown } from "./Markdown";
 import {
   CheckIcon,
   CloseIcon,
@@ -33,7 +18,7 @@ import {
   RefreshIcon,
   ScissorsIcon,
   WarnTriangleIcon,
-} from "../components/icons";
+} from "./icons";
 import { useI18n } from "../i18n/store";
 import {
   DEV_UPDATE_AVAILABLE,
@@ -41,6 +26,7 @@ import {
   DEV_UPDATE_DIALOG,
   DEV_UPDATE_ERROR,
 } from "../lib/devFixture";
+import { useDialogA11y } from "../lib/dialogA11y";
 import {
   isTauri,
   updateCheckDialog,
@@ -59,40 +45,33 @@ function fmt(bytes: number): string {
   return `${(bytes / 1024 / 1024).toFixed(1)} MB`;
 }
 
-/** 次按钮：描边 + dim 文字；主按钮：accent 实底（文字色走 accent-ink 令牌）。 */
 const BTN = "inline-flex h-8 shrink-0 items-center gap-1.5 rounded-ctl px-4 text-[12px] font-medium";
 const BTN_SECONDARY = `${BTN} border border-hairline-soft text-ink-dim transition-colors hover:border-hairline hover:text-ink`;
 const BTN_PRIMARY = `${BTN} bg-accent font-semibold text-accent-ink transition-opacity hover:opacity-90`;
 
-/**
- * 浏览器 dev 预览数据：?checking=1 看「检查中」；?state=available|error 看对应
- * 结果态（installing 是组件局部态，用 ?state=installing 装配）；缺省看 upToDate。
- */
 function devPayload(): UpdateDialogPayload {
   const params = new URLSearchParams(window.location.search);
-  if (params.get("checking") === "1") return DEV_UPDATE_CHECKING as UpdateDialogPayload;
-  switch (params.get("state")) {
+  const state = params.get("updateDialog");
+  if (state === "checking" || params.get("checking") === "1") {
+    return DEV_UPDATE_CHECKING as UpdateDialogPayload;
+  }
+  switch (state) {
     case "available":
+    case "installing":
       return DEV_UPDATE_AVAILABLE as UpdateDialogPayload;
     case "error":
       return DEV_UPDATE_ERROR as UpdateDialogPayload;
-    case "installing":
-      // installing 覆盖在 available 上：dev 分支直接返回 available，
-      // 局部态由 devInstallFixture 开关在组件内装配。
-      return DEV_UPDATE_AVAILABLE as UpdateDialogPayload;
     default:
       return DEV_UPDATE_DIALOG as UpdateDialogPayload;
   }
 }
 
-/** 浏览器 dev 是否要预览「下载中」局部态（?state=installing）。 */
-function devInstallFixture(): boolean {
-  return (
-    !isTauri() && new URLSearchParams(window.location.search).get("state") === "installing"
-  );
+function shouldOpenDev(): boolean {
+  if (isTauri()) return false;
+  const v = new URLSearchParams(window.location.search).get("updateDialog");
+  return v !== null && v !== "0" && v !== "false";
 }
 
-/** 版本跃迁：v旧 → v新（Hero 主视觉；currentVersion / version 各只出现一次）。 */
 function VersionFlow({ from, to }: { from: string; to: string }) {
   return (
     <div className="flex items-center gap-3.5">
@@ -119,19 +98,21 @@ function VersionFlow({ from, to }: { from: string; to: string }) {
   );
 }
 
-export function UpdateWindow() {
+export function UpdateDialog() {
   const { t } = useI18n();
-  // 浏览器 dev（?window=update）用假数据预览；Tauri 下走真实 IPC。
+  const [open, setOpen] = useState(shouldOpenDev);
   const [payload, setPayload] = useState<UpdateDialogPayload | null>(
-    isTauri() ? null : devPayload(),
+    shouldOpenDev() ? devPayload() : null,
   );
-  const [installing, setInstalling] = useState(devInstallFixture());
+  const [installing, setInstalling] = useState(
+    !isTauri() && new URLSearchParams(window.location.search).get("updateDialog") === "installing",
+  );
   const [progress, setProgress] = useState<Progress | null>(
-    // dev 下载中预览：43%（16.4/38.2 MB），与设计稿示意值一致
-    devInstallFixture() ? { downloaded: 16_400_000, total: 38_200_000 } : null,
+    installing ? { downloaded: 16_400_000, total: 38_200_000 } : null,
   );
   const [done, setDone] = useState(false);
   const [installError, setInstallError] = useState<string | null>(null);
+  const dialogRef = useDialogA11y<HTMLDivElement>(open);
 
   const pull = useCallback(() => {
     if (!isTauri()) return;
@@ -141,10 +122,12 @@ export function UpdateWindow() {
   }, []);
 
   useEffect(() => {
-    pull();
     if (!isTauri()) return;
     const unlisteners: Array<() => void> = [];
-    void listen(EVENT_DIALOG, pull).then((u) => unlisteners.push(u));
+    void listen(EVENT_DIALOG, () => {
+      setOpen(true);
+      pull();
+    }).then((u) => unlisteners.push(u));
     void listen<Progress>(EVENT_PROGRESS, (e) => setProgress(e.payload)).then((u) =>
       unlisteners.push(u),
     );
@@ -164,22 +147,18 @@ export function UpdateWindow() {
 
   const close = useCallback(() => {
     resetInstallState();
-    // 复位到 checking：窗口是 hide/show 复用、组件不卸载，下次显示时先看到
-    // 转圈而不是上一次的旧结果（Rust 侧也同步写了 checking，pull 会再确认）。
-    setPayload(isTauri() ? { status: "checking" } : devPayload());
-    // 用 Tauri 内置窗口 API 关窗，而非自定义 command：后者依赖 Rust 侧注册，
-    // dev 只热重载前端时旧二进制没有该 command，会抛 "Command not found"。
-    if (isTauri()) void getCurrentWindow().hide().catch(() => {});
+    setPayload(isTauri() ? { status: "checking" } : shouldOpenDev() ? devPayload() : null);
+    setOpen(false);
   }, [resetInstallState]);
 
-  // Escape 关闭（窗口无系统标题栏，键盘兜底）
   useEffect(() => {
+    if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") close();
+      if (e.key === "Escape" && !installing) close();
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [close]);
+  }, [open, close, installing]);
 
   const install = useCallback(async () => {
     setInstalling(true);
@@ -192,8 +171,6 @@ export function UpdateWindow() {
     }
   }, []);
 
-  // 重试 = 复调 check_and_prompt（与托盘/设置页同一入口）：Rust 同步写 checking 态
-  // + emit 事件，本窗口经既有 listen 重新拉取，不必关窗重开。
   const retry = useCallback(() => {
     resetInstallState();
     if (isTauri()) {
@@ -203,17 +180,15 @@ export function UpdateWindow() {
     }
   }, [resetInstallState]);
 
-  // 直接在 payload 上做类型收窄（discriminated union）；TS 无法把局部 status
-  // 变量的收窄传回 payload，故这里一次性提取出各态所需字段。
+  if (!open) return null;
+
   const available = payload?.status === "available" ? payload.data : null;
   const upToDate = payload?.status === "upToDate" ? payload.data : null;
   const errorData = payload?.status === "error" ? payload.data : null;
-  // checking：Rust 明确回报「检查中」，或窗口刚 mount 还没 pull 到数据。
   const isChecking = payload === null || payload.status === "checking";
   const isAvailable = available !== null;
   const isError = errorData !== null;
 
-  // ---- 状态色：checking=info / available(含下载中/完成)=accent / upToDate=info / error=danger ----
   const tone: "info" | "accent" | "danger" =
     isError || installError ? "danger" : isChecking ? "info" : isAvailable || done ? "accent" : "info";
   const toneText = { info: "text-info", accent: "text-accent", danger: "text-danger" }[tone];
@@ -223,7 +198,6 @@ export function UpdateWindow() {
     danger: "bg-danger/15 text-danger",
   }[tone];
 
-  // ---- Hero 内容：状态标题 + 版本跃迁 + 一行口径（每个数字都有真实字段对应） ----
   const stateline = done
     ? t("update.done")
     : installing
@@ -236,7 +210,6 @@ export function UpdateWindow() {
             ? t("update.titleAvailable")
             : t("update.titleUpToDate");
 
-  // 徽标只在有独立信息时出现：可更新 / 安装包大小（total 实测，未知不显示不猜）。
   const badge = installing
     ? progress?.total
       ? t("update.pkgSize", { size: fmt(progress.total) })
@@ -256,7 +229,6 @@ export function UpdateWindow() {
           : null;
 
   const notesMd = available?.notesMd ?? upToDate?.notesMd ?? null;
-  // 说明区内容优先级：错误详情卡 > Markdown 说明 > 无内容不占位（诚实口径）。
   const errMessage = installError ?? errorData?.message ?? null;
 
   const topIco =
@@ -270,10 +242,8 @@ export function UpdateWindow() {
       <CheckIcon size={13} />
     );
 
-  // ---- 底栏按钮组（主按钮唯一、语义真实；done 后自动重启，不留按钮） ----
   const footer =
     done || installing ? null : isChecking ? (
-      // 检查中：只允许关闭；不留「立即更新」避免误点无结果的按钮
       <button type="button" onClick={close} className={BTN_SECONDARY}>
         {t("update.later")}
       </button>
@@ -304,9 +274,25 @@ export function UpdateWindow() {
     );
 
   return (
-    <div className="flex h-screen w-screen items-center justify-center bg-transparent p-2">
-      <div className="flex h-full w-full flex-col overflow-hidden rounded-card border border-hairline bg-surface-raised shadow-2xl">
-        {/* ① 顶栏：状态色图标芯片 + 窗口名 + 关闭 */}
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-6">
+      <div
+        className="prune-fade-in absolute inset-0 bg-black/45 backdrop-blur-[2px]"
+        onClick={() => {
+          if (!installing) close();
+        }}
+        onContextMenu={(e) => {
+          e.preventDefault();
+          if (!installing) close();
+        }}
+      />
+      <div
+        ref={dialogRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label={t("update.dialogTitle")}
+        className="relative flex max-h-[min(600px,calc(100vh-48px))] w-full max-w-[560px] flex-col overflow-hidden overscroll-contain rounded-[14px] border border-hairline bg-overlay shadow-float"
+        onClick={(e) => e.stopPropagation()}
+      >
         <div className="flex h-[46px] shrink-0 items-center gap-2.5 border-b border-hairline-soft px-3.5">
           <span className={`grid h-6 w-6 shrink-0 place-items-center rounded-[7px] ${toneChip}`}>
             {topIco}
@@ -316,14 +302,14 @@ export function UpdateWindow() {
           <button
             type="button"
             onClick={close}
+            disabled={installing}
             aria-label={t("common.action.close")}
-            className="grid h-6 w-6 place-items-center rounded-[7px] text-ink-faint transition-colors hover:bg-surface hover:text-ink"
+            className="grid h-6 w-6 place-items-center rounded-[7px] text-ink-faint transition-colors hover:bg-surface hover:text-ink disabled:opacity-40"
           >
             <CloseIcon size={12} />
           </button>
         </div>
 
-        {/* ② Hero：App 图标 / 扫描环 + 状态标题 + 版本跃迁 + 一行口径 */}
         <div
           className={`mx-3.5 mt-3 flex h-[92px] shrink-0 items-center gap-4 rounded-[16px] border px-[22px] ${toneText}`}
           style={{
@@ -333,8 +319,6 @@ export function UpdateWindow() {
           }}
         >
           {isChecking ? (
-            // 检查中：扫描环（旋转弧）。checking 态 payload 没有当前版本字段，
-            // 环心不硬造数字，动效即锚点。
             <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" className="shrink-0">
               <circle cx="28" cy="28" r="23" fill="none" stroke="var(--color-chip)" strokeWidth="4" />
               <circle
@@ -352,7 +336,6 @@ export function UpdateWindow() {
               />
             </svg>
           ) : (
-            // 其余态：App 图标芯片（品牌锚点；用矢量图标而非位图，免引二进制资源）
             <span
               className={`grid h-14 w-14 shrink-0 place-items-center rounded-[14px] border border-hairline-soft bg-surface ${toneText}`}
             >
@@ -364,9 +347,7 @@ export function UpdateWindow() {
             <div className="flex items-center gap-2">
               <b className="whitespace-nowrap text-[15px] font-semibold text-ink">{stateline}</b>
               {badge ? (
-                <span
-                  className={`shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${toneChip}`}
-                >
+                <span className={`shrink-0 rounded-full px-2 py-0.5 text-[9.5px] font-semibold ${toneChip}`}>
                   {badge}
                 </span>
               ) : null}
@@ -384,11 +365,12 @@ export function UpdateWindow() {
           </div>
 
           {cal ? (
-            <span className="shrink-0 whitespace-nowrap text-[10px] text-ink-faint">{cal}</span>
+            <span className="hidden shrink-0 whitespace-nowrap text-[10px] text-ink-faint sm:inline">
+              {cal}
+            </span>
           ) : null}
         </div>
 
-        {/* ③ 说明区：唯一滚动区；错误详情卡 / Markdown 说明 / 无内容不占位 */}
         <div className="min-h-0 flex-1 overflow-y-auto px-6 pb-1.5 pt-3.5">
           {errMessage ? (
             <div className="mt-1 rounded-card border border-danger/30 bg-danger/5 px-4 py-3">
@@ -412,13 +394,9 @@ export function UpdateWindow() {
           ) : null}
         </div>
 
-        {/* ④ 底栏：左下载进度 / 右按钮组 */}
         <div className="flex h-14 shrink-0 items-center gap-3.5 border-t border-hairline-soft pl-5 pr-3.5">
           {installing ? (
-            <div
-              className="flex min-w-0 flex-1 flex-col gap-1.5"
-              title={t("update.progressTip")}
-            >
+            <div className="flex min-w-0 flex-1 flex-col gap-1.5" title={t("update.progressTip")}>
               <div className="flex items-baseline justify-between">
                 <span className="text-[11px] text-ink-dim">{t("update.downloading")}</span>
                 <span className="font-mono text-[10.5px] tabular-nums text-ink-faint">
@@ -449,7 +427,6 @@ export function UpdateWindow() {
             <span className="flex-1" />
           )}
           {installing && !done ? (
-            // 下载中：主按钮位换成不可点的状态反馈，避免「点了没变化」的假按钮
             <button type="button" disabled className={`${BTN_SECONDARY} opacity-55`}>
               {t("update.downloadingBtn")}
             </button>

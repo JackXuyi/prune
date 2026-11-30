@@ -1013,7 +1013,7 @@ export function devSiteProbes(): SiteProbe[] {
   ];
 }
 
-/** 更新弹窗的浏览器 dev 假数据（?window=update 预览用；Tauri 下走真实 IPC）。 */
+/** 更新弹窗的浏览器 dev 假数据（?updateDialog=1 预览用；Tauri 下走真实 IPC）。 */
 export const DEV_UPDATE_DIALOG = {
   status: "upToDate" as const,
   data: {
@@ -1028,15 +1028,15 @@ export const DEV_UPDATE_DIALOG = {
   },
 };
 
-/** 更新弹窗「检查中」态的浏览器预览假数据（?window=update&checking=1）。 */
+/** 更新弹窗「检查中」态的浏览器预览假数据（?updateDialog=checking）。 */
 export const DEV_UPDATE_CHECKING = { status: "checking" as const };
 
 /**
- * 更新弹窗其余态的浏览器预览假数据（?window=update&state=available|error|installing）。
+ * 更新弹窗其余态的浏览器预览假数据（?updateDialog=available|error|installing）。
  * 仅 dev 预览用；Tauri 下走真实 IPC，这些 fixture 不会被引用。
  * - available：版本跃迁 + 更新说明（字段与 UpdateDialogPayload.available 对齐）
  * - error：检查失败文案
- * - installing 本体是组件局部态（installing + progress），由 UpdateWindow dev 分支自行装配
+ * - installing 本体是组件局部态（installing + progress），由 UpdateDialog 自行装配
  */
 export const DEV_UPDATE_AVAILABLE = {
   status: "available" as const,
