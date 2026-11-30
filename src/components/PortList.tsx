@@ -12,10 +12,12 @@ import { formatClock } from "../lib/format";
 import { useI18n } from "../i18n/store";
 import { usePortStore } from "../stores/portStore";
 import {
+  classifyIdleEvidence,
   invisibleCount,
   splitLayers,
   type PortBinding,
 } from "../types/net";
+import { useMemStore } from "../stores/memStore";
 
 /**
  * 端口 tab 的整块内容（主窗口第 4 个 tab）。
@@ -39,6 +41,7 @@ export function PortBoard({
   const toggleFolded = usePortStore((s) => s.toggleFolded);
   const focusQuery = usePortStore((s) => s.focusQuery);
   const clearFocus = usePortStore((s) => s.clearFocus);
+  const processes = useMemStore((s) => s.processes);
   const [query, setQuery] = useState("");
   /** 深链高亮的端口号（菜单栏/总览/灵动岛 → 本页）；几秒后熄灭，不挡后续操作 */
   const [highlightPort, setHighlightPort] = useState<number | null>(null);
@@ -107,6 +110,13 @@ export function PortBoard({
     const busy = new Set(entries.map((e) => e.port));
     return configured.filter((p) => !busy.has(p));
   }, [snapshot, entries]);
+
+  /** 闲置 / 孤儿嫌疑证据带（与 MCP idle_servers / prune port --idle 同源口径） */
+  const idleEvidence = useMemo(() => {
+    const ppid = new Map<number, number>();
+    for (const p of processes) ppid.set(p.pid, p.ppid);
+    return classifyIdleEvidence(entries, ppid).slice(0, 6);
+  }, [entries, processes]);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col gap-[9px] overflow-x-hidden overflow-y-auto px-4 pb-3.5 pt-3">
@@ -196,6 +206,56 @@ export function PortBoard({
                 ports: configuredIdle.map((p) => `:${p}`).join(" "),
               })}
             </p>
+          ) : null}
+          {idleEvidence.length > 0 ? (
+            <div
+              className="shrink-0 rounded-[10px] border border-warn/25 bg-warn/[0.06] px-3 py-2"
+              aria-label={t("ports.idleEvidence.aria", { n: idleEvidence.length })}
+            >
+              <div className="flex items-baseline justify-between gap-2">
+                <span className="text-[10.5px] font-medium text-warn">
+                  {t("ports.idleEvidence.title", { n: idleEvidence.length })}
+                </span>
+                <span className="text-[9.5px] text-ink-faint">{t("ports.idleEvidence.note")}</span>
+              </div>
+              <ul className="mt-1 space-y-0.5">
+                {idleEvidence.map((it) => (
+                  <li key={it.port}>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setQuery(String(it.port));
+                        setHighlightPort(it.port);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-0.5 py-0.5 text-left transition-colors hover:bg-chip-hover"
+                    >
+                      <span className="shrink-0 font-mono text-[11px] tabular-nums text-ink">
+                        :{it.port}
+                      </span>
+                      <span className="min-w-0 flex-1 truncate text-[10.5px] text-ink-dim">
+                        {it.comm}
+                        {it.pid != null ? (
+                          <span className="ml-1.5 font-mono text-[10px] text-ink-faint">{it.pid}</span>
+                        ) : null}
+                        {it.projectLabel ? ` · ${it.projectLabel}` : ""}
+                      </span>
+                      <span className="flex shrink-0 gap-1">
+                        {it.tags.includes("idle_now") ? (
+                          <span className="rounded-full bg-warn/15 px-1.5 py-px text-[9px] text-warn">
+                            {t("ports.idleEvidence.idleNow")}
+                          </span>
+                        ) : null}
+                        {it.tags.includes("orphan_suspect") ? (
+                          <span className="rounded-full bg-danger/12 px-1.5 py-px text-[9px] text-danger">
+                            {t("ports.idleEvidence.orphan")}
+                          </span>
+                        ) : null}
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
           ) : null}
           {/* TIME_WAIT：会占端口但没有任何进程持有——不渲染成「被占用」，也不给结束入口 */}
           {snapshot.timeWait ? (

@@ -168,5 +168,18 @@
       "type": "object"
     },
     "name": "prune_why"
+  },
+  {
+    "description": "闲置 / 孤儿嫌疑只读归因（约 0.2–2 s）：从当前端口快照 + 进程旁证列出证据——idle_now（项目监听此刻 ESTABLISHED=0）与 orphan_suspect（ppid=1 疑似被 launchd/init 收养且像开发运行时）。可并存。这是瞬时证据，不是灵动岛 30 分钟闲置判定。本工具永不杀进程、不代停服务——停服务必须由人在项目或 Prune 端口页确认。不要根据本结果自动 kill。",
+    "inputSchema": {
+      "properties": {
+        "port": {
+          "description": "只看这个端口。缺省 = 全量证据表。",
+          "type": "number"
+        }
+      },
+      "type": "object"
+    },
+    "name": "idle_servers"
   }
 ]

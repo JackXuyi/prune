@@ -85,6 +85,22 @@ pub fn port_conflicts_doc(at: i64, conflicts: &[PortConflict], coverage: &net::C
     }))
 }
 
+/// `prune port --idle --json`：闲置 / 孤儿嫌疑只读归因（与 MCP `idle_servers` 同源）。
+pub fn port_idle_doc(
+    at: i64,
+    report: &prune_core::net::idle::IdleReport,
+    coverage: &net::Coverage,
+) -> Value {
+    enveloped(json!({
+        "at": at,
+        "idleNow": report.idle_now,
+        "orphanSuspect": report.orphan_suspect,
+        "items": report.items,
+        "coverage": coverage,
+        "note": report.note,
+    }))
+}
+
 /// `prune why --json`（F16）：白话解释结论。形状与 `net::why::WhyVerdict`
 /// 序列化完全一致（camelCase），只补信封——CLI 与 MCP `prune_why` 同源。
 pub fn why_doc(verdict: &prune_core::net::why::WhyVerdict) -> Value {
@@ -262,6 +278,8 @@ pub fn contract_shape() -> Value {
     };
     let port_doc = port_doc(None, &[], &port_snap);
     let conflicts_doc = port_conflicts_doc(0, &[], &port_snap.coverage);
+    let idle_empty = prune_core::net::idle::classify(&[], &std::collections::HashMap::new(), 0);
+    let idle_doc = port_idle_doc(0, &idle_empty, &port_snap.coverage);
     let drift_doc = port_drift_doc(false, false, serde_json::json!([]), &[]);
     let why_doc = why_doc(&prune_core::net::why::why(0, &port_snap));
 
@@ -357,6 +375,7 @@ pub fn contract_shape() -> Value {
             "mem":            { "keys": keys_of(&mem_doc) },
             "port":           { "keys": keys_of(&port_doc) },
             "port_conflicts": { "keys": keys_of(&conflicts_doc) },
+            "port_idle":      { "keys": keys_of(&idle_doc) },
             "port_drift":     { "keys": keys_of(&drift_doc) },
             "why":            { "keys": keys_of(&why_doc) },
             "files":          { "keys": keys_of(&files_doc) },

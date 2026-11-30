@@ -797,6 +797,66 @@ export function portConflicts(entries: PortEntry[]): PortConflict[] {
   return out.sort((a, b) => a.port - b.port);
 }
 
+/** 与 Rust `net::idle` 对齐的瞬时证据（GUI 本地派生，零新 IPC） */
+export type IdleTag = "idle_now" | "orphan_suspect";
+
+export interface IdleEvidenceItem {
+  port: number;
+  comm: string;
+  pid: number | null;
+  projectLabel: string | null;
+  tags: IdleTag[];
+}
+
+const RUNTIME_COMM =
+  /^(node|deno|bun|python|java|dotnet|ruby|php|perl|vite|next-server|next|webpack|esbuild)/i;
+
+/**
+ * 闲置 / 孤儿嫌疑只读归因（前端派生，口径对齐 prune-core::net::idle）。
+ * `ppidByPid` 缺省时只产 idle_now；有 ppid=1 才标 orphan_suspect。
+ */
+export function classifyIdleEvidence(
+  entries: PortEntry[],
+  ppidByPid?: Map<number, number>,
+): IdleEvidenceItem[] {
+  const out: IdleEvidenceItem[] = [];
+  for (const e of entries) {
+    if (e.proto !== "tcp" || e.listeners.length === 0) continue;
+    const primary = e.listeners.find((b) => b.pid != null) ?? e.listeners[0];
+    const hasProject = e.listeners.some((b) => b.project != null);
+    const runtimeLike =
+      RUNTIME_COMM.test(primary?.comm ?? "") ||
+      e.service === "devserver" ||
+      e.service === "web" ||
+      e.service === "mcp";
+    if (!hasProject && !runtimeLike) continue;
+
+    const idleNow = e.conns === 0;
+    const pid = primary?.pid ?? null;
+    const orphan =
+      pid != null &&
+      ppidByPid?.get(pid) === 1 &&
+      (hasProject || runtimeLike);
+    if (!idleNow && !orphan) continue;
+
+    const tags: IdleTag[] = [];
+    if (idleNow) tags.push("idle_now");
+    if (orphan) tags.push("orphan_suspect");
+    out.push({
+      port: e.port,
+      comm: primary?.comm ?? "—",
+      pid,
+      projectLabel: primary?.projectLabel ?? null,
+      tags,
+    });
+  }
+  return out.sort((a, b) => {
+    const ao = a.tags.includes("orphan_suspect") ? 0 : 1;
+    const bo = b.tags.includes("orphan_suspect") ? 0 : 1;
+    return ao - bo || a.port - b.port;
+  });
+}
+
 /**
  * 日用入口行（总览本地服务卡 / 菜单栏本地服务段共用）：
  * 关注层 ∪ 冲突端口（冲突即使不在 watched 也纳入），冲突置顶、同级按端口号。

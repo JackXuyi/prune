@@ -13,7 +13,7 @@
 | `prune mem [--swapped] [--json]` | 一次性内存读数（footprint 口径） |
 | `prune mem --watch [--interval N]` | 【已弃用】改用 `prune watch --only mem`（2027-09 移除别名） |
 | `prune watch [--interval N] [--only cpu,mem,port,disk] [--json] [--once] [--fail-on warn]` | 按需守护：前台进程，Ctrl-C 即停，不装后台 |
-| `prune port [PORT] [--json] [--all] [--conflicts] [--drift [--rebase]]` | 谁占着这个端口（`--conflicts` 只看冲突端口；`--drift` 看相对基线的漂移，`--rebase` 重建基线） |
+| `prune port [PORT] [--json] [--all] [--conflicts] [--idle] [--drift [--rebase]]` | 谁占着这个端口（`--conflicts` 冲突；`--idle` 闲置/孤儿嫌疑只读归因；`--drift` 基线漂移，`--rebase` 重建基线） |
 | `prune why <PORT> [--json]` | 端口白话解释：一句话说清谁占着、为什么杀不掉、去哪关 |
 | `prune files <PATH> [--json]` | 占用反查（F23）：这块盘/目录被谁开着文件（只读，不解） |
 | `prune swap [--hours N] [--all] [--json]` | swap 明细 + 换出增速榜（F24，读序列库历史，不触发扫描；负 Δ = 换回内存/退出释放） |
@@ -127,6 +127,7 @@ prune watch --fail-on warn           # 达 warn 退出码 10（CI 门禁用）
 prune port                           # 关注层端口
 prune port 3000                      # 单端口完整解释
 prune port --conflicts --json        # 只看冲突（同端口 ≥2 个不同 pid）
+prune port --idle --json             # 闲置/孤儿嫌疑只读归因（瞬时证据，不代杀）
 prune port --all                     # 含内部 IPC / 系统服务端口
 prune port --drift                   # 相对可信基线的漂移（F22）
 prune port --drift --rebase          # 以当前快照重建基线（显式重置）
@@ -134,6 +135,8 @@ prune port --drift --rebase          # 以当前快照重建基线（显式重�
 
 默认分支 JSON 顶层键：`schemaVersion`, `port`, `entries`, `coverage`, `timeWait`, `timeWaitPorts`, `scanMs`
 `--conflicts` 分支 JSON 顶层键：`schemaVersion`, `at`, `conflicts`, `coverage`
+
+`--idle` 分支 JSON 顶层键：`schemaVersion`, `at`, `idleNow`, `orphanSuspect`, `items`, `coverage`, `note`
 `--drift` 分支 JSON 顶层键：`schemaVersion`, `seeded`, `rebased`, `drifts`, `removed`
 
 基线说明（F22）：基线键 = `(port, proto, comm)`，不含 pid（进程重生不算漂移，换程序占同端口算）；首次使用时当前监听全部记为基线，不报漂移；「新」徽标 24 h 过点自动消失；暴露面变宽（如仅本机 → 全部网卡）持续标出直到 `--rebase`。基线由 GUI 采样轮与 CLI 共享同一张表，谁先跑谁建基线。

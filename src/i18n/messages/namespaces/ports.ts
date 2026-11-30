@@ -37,6 +37,16 @@ const zh = {
   configIdle: "项目配置的关注端口当前空闲：{ports}（prune.toml 还在，服务没起）",
   configIdleAria: "{n} 个配置关注端口空闲",
 
+  /** Agent 只读归因：瞬时闲置 / 孤儿嫌疑（不代杀） */
+  idleEvidence: {
+    title: "闲置 / 孤儿嫌疑 {n} · 只读归因，不代杀",
+    aria: "{n} 条闲置或孤儿嫌疑证据",
+    idleNow: "闲置",
+    orphan: "孤儿嫌疑",
+    row: ":{port} {comm}{project}",
+    note: "瞬时证据（ESTABLISHED=0 / ppid=1），不是 30 分钟灵动岛判定；停服务请你确认。",
+  },
+
   /** eul 状态带：5 段全是本页任务内读数；归属盲区走提醒带，不上带子 */
   ribbon: {
     aria: "端口状态带",
@@ -183,6 +193,16 @@ const en: MessageTree<typeof zh> = {
   /** W2/D-09: ports declared in prune.toml but idle this round — idle is a state change, not an absence */
   configIdle: "Configured watch ports currently idle: {ports} (prune.toml present, server not running)",
   configIdleAria: "{n} configured watch ports idle",
+
+  /** Agent read-only attribution: idle_now / orphan_suspect (never kills) */
+  idleEvidence: {
+    title: "Idle / orphan suspects {n} · read-only, never kills",
+    aria: "{n} idle or orphan-suspect evidence rows",
+    idleNow: "idle",
+    orphan: "orphan?",
+    row: ":{port} {comm}{project}",
+    note: "Instant evidence (ESTABLISHED=0 / ppid=1), not the 30-minute island window — you confirm any stop.",
+  },
 
   /** eul status ribbon: all five segments are readings this page actually acts on */
   ribbon: {

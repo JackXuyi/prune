@@ -84,6 +84,17 @@
         "seeded"
       ]
     },
+    "port_idle": {
+      "keys": [
+        "at",
+        "coverage",
+        "idleNow",
+        "items",
+        "note",
+        "orphanSuspect",
+        "schemaVersion"
+      ]
+    },
     "projects": {
       "keys": [
         "days",

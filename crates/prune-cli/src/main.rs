@@ -57,6 +57,8 @@ pub enum Command {
         all: bool,
         /// 只看冲突端口（同端口 ≥2 个不同 pid）
         conflicts: bool,
+        /// 闲置 / 孤儿嫌疑只读归因（瞬时证据，不代杀）
+        idle: bool,
         /// F22：相对可信基线的漂移（新增 / 暴露面变宽 / 消失）
         drift: bool,
         /// F22：以当前快照重建基线（显式重置，不做自动老化）
@@ -272,6 +274,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
             let mut json = false;
             let mut all = false;
             let mut conflicts = false;
+            let mut idle = false;
             let mut drift = false;
             let mut rebase = false;
             let mut port: Option<u16> = None;
@@ -280,6 +283,7 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
                     "--json" => json = true,
                     "--all" | "-a" => all = true,
                     "--conflicts" | "-c" => conflicts = true,
+                    "--idle" => idle = true,
                     "--drift" => drift = true,
                     "--rebase" => rebase = true,
                     other => match other.parse::<u16>() {
@@ -294,11 +298,19 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
             if rebase && !drift {
                 return Err("--rebase 只随 --drift 使用\n{}".to_string() + &usage());
             }
+            let modes = [conflicts, idle, drift].iter().filter(|x| **x).count();
+            if modes > 1 {
+                return Err(
+                    "--conflicts / --idle / --drift 互斥，一次只选一种读数\n{}".to_string()
+                        + &usage(),
+                );
+            }
             Ok(Command::Port {
                 port,
                 json,
                 all,
                 conflicts,
+                idle,
                 drift,
                 rebase,
             })
@@ -684,9 +696,10 @@ fn usage() -> String {
   prune mem --watch [--interval N]    【已弃用】改用 prune watch --only mem
   prune watch [--interval N] [--only cpu,mem,port,disk] [--json] [--once] [--fail-on warn]
                                       按需守护：前台进程，Ctrl-C 即停，不装后台
-  prune port [PORT] [--json] [--all] [--conflicts] [--drift [--rebase]]
-                                      谁占着这个端口（--conflicts 只看冲突端口；
-                                      --drift 看相对基线的漂移，--rebase 重建基线）
+  prune port [PORT] [--json] [--all] [--conflicts] [--idle] [--drift [--rebase]]
+                                      谁占着这个端口（--conflicts 只看冲突；
+                                      --idle 闲置/孤儿嫌疑只读归因，不代杀；
+                                      --drift 相对基线漂移，--rebase 重建基线）
   prune why <PORT> [--json]           端口白话解释：一句话说清谁占着、为什么杀不掉、去哪关
   prune files <PATH> [--json]         占用反查（F23）：这块盘/目录被谁开着文件（只读，不解）
   prune swap [--hours N] [--all] [--json]
@@ -779,9 +792,10 @@ fn main() {
             json,
             all,
             conflicts,
+            idle,
             drift,
             rebase,
-        } => cmd_port(port, json, all, conflicts, drift, rebase),
+        } => cmd_port(port, json, all, conflicts, idle, drift, rebase),
         Command::Why { port, json } => cmd_why(port, json),
         Command::Files { path, json } => cmd_files(&path, json),
         Command::Swap { json, hours, all } => cmd_swap(json, hours, all),
@@ -1858,17 +1872,92 @@ fn cmd_files(path: &str, json: bool) -> i32 {
     0
 }
 
+fn cmd_port_idle(snap: &net::PortSnapshot, only: Option<u16>, json: bool) -> i32 {
+    let entries: Vec<net::PortEntry> = snap
+        .entries
+        .iter()
+        .filter(|e| only.map(|p| e.port == p).unwrap_or(true))
+        .cloned()
+        .collect();
+    let mut scanner = mem::process::Scanner::new();
+    let scanned = scanner.scan();
+    let mut hints = std::collections::HashMap::new();
+    for p in &scanned.procs {
+        hints.insert(
+            p.pid,
+            net::idle::ProcHint {
+                ppid: p.ppid,
+                start_time: p.start_time,
+                rss: p.rss,
+            },
+        );
+    }
+    let now_unix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let report = net::idle::classify(&entries, &hints, now_unix);
+    if json {
+        let doc = docs_json::port_idle_doc(snap.at, &report, &snap.coverage);
+        println!("{}", serde_json::to_string_pretty(&doc).unwrap());
+        return 0;
+    }
+    if report.items.is_empty() {
+        println!("当前没有闲置 / 孤儿嫌疑证据（idle_now 或 orphan_suspect）。");
+        println!("  口径：项目监听 ESTABLISHED=0 → idle_now；ppid=1 且像开发运行时 → orphan_suspect。");
+        println!("  只读归因，不代杀。");
+        return 0;
+    }
+    println!(
+        "闲置/孤儿嫌疑 {} 条（idle_now {} · orphan_suspect {}）：",
+        report.items.len(),
+        report.idle_now,
+        report.orphan_suspect
+    );
+    for it in &report.items {
+        let pid = it
+            .pid
+            .map(|p| p.to_string())
+            .unwrap_or_else(|| "—".into());
+        let proj = it
+            .project_label
+            .as_ref()
+            .or(it.project.as_ref())
+            .map(|s| format!("  · {s}"))
+            .unwrap_or_default();
+        println!(
+            "  :{}  {} (pid {}){}  [{}]",
+            it.port,
+            it.comm,
+            pid,
+            proj,
+            it.tags.join("+")
+        );
+        for e in &it.evidence {
+            println!("      · {e}");
+        }
+    }
+    println!("  ⚠️ {}", report.note);
+    0
+}
+
 fn cmd_port(
     only: Option<u16>,
     json: bool,
     all: bool,
     conflicts_only: bool,
+    idle_only: bool,
     drift: bool,
     rebase: bool,
 ) -> i32 {
     let snap = net::ports::scan(None);
     if drift {
         return cmd_port_drift(&snap, rebase, json);
+    }
+
+    // `--idle`：瞬时闲置 / 孤儿嫌疑只读归因（与 MCP idle_servers 同源），永不代杀。
+    if idle_only {
+        return cmd_port_idle(&snap, only, json);
     }
 
     // `--conflicts`：只回答「此刻谁和谁抢端口」。与 `island` 的端口事件同一判据
@@ -2874,6 +2963,7 @@ mod tests {
                 json: false,
                 all: false,
                 conflicts: false,
+                idle: false,
                 drift: false,
                 rebase: false,
             }
@@ -2885,6 +2975,7 @@ mod tests {
                 json: false,
                 all: false,
                 conflicts: false,
+                idle: false,
                 drift: false,
                 rebase: false,
             }
@@ -2896,10 +2987,24 @@ mod tests {
                 json: true,
                 all: true,
                 conflicts: false,
+                idle: false,
                 drift: false,
                 rebase: false,
             }
         );
+        assert_eq!(
+            parse_args(&[s("port"), s("--idle"), s("--json")]).unwrap(),
+            Command::Port {
+                port: None,
+                json: true,
+                all: false,
+                conflicts: false,
+                idle: true,
+                drift: false,
+                rebase: false,
+            }
+        );
+        assert!(parse_args(&[s("port"), s("--idle"), s("--conflicts")]).is_err());
         // 端口 0 是通配 fd，不是服务：命令行上接受但扫描层会丢掉
         assert!(parse_args(&[s("port"), s("0")]).is_ok());
         // 越界 / 非数字 / 两个端口号都要拒绝，否则会静默查错端口

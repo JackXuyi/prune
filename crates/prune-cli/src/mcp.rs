@@ -1,10 +1,11 @@
 //! MCP stdio server（`prune mcp`）：newline-delimited JSON-RPC 2.0。
 //!
-//! 十二个只读工具，面向 AI Agent 查询（数量与名称由 README 对账门禁 + 冻结快照双重锁定）：
+//! 十四个只读工具，面向 AI Agent 查询（数量与名称由 README 对账门禁 + 冻结快照双重锁定）：
 //! - `mem_snapshot`  一次性内存读数（家族聚合 + swap + 压力，Top 20 深探）
 //! - `mem_leaks`     B5 泄漏嫌疑判定（读 GUI 已采集的序列库，不自己采——
 //!   判定需要 30 min 序列，Agent 的即时查询等不了）
 //! - `disk_report`   全盘扫描（~15s，description 已注明成本，防高频轮询）
+//! - `idle_servers`  闲置/孤儿嫌疑只读归因（瞬时证据，不代杀）
 //!
 //! 工具结果统一 `{ content: [{ type: "text", text: <JSON 字符串> }] }`：
 //! 结构化数据序列化进 text，Agent 消费无歧义。
@@ -247,6 +248,19 @@ fn tool_defs() -> Value {
                 },
                 "required": ["port"]
             }
+        },
+        {
+            "name": "idle_servers",
+            "description": "闲置 / 孤儿嫌疑只读归因（约 0.2–2 s）：从当前端口快照 + 进程旁证列出证据——idle_now（项目监听此刻 ESTABLISHED=0）与 orphan_suspect（ppid=1 疑似被 launchd/init 收养且像开发运行时）。可并存。这是瞬时证据，不是灵动岛 30 分钟闲置判定。本工具永不杀进程、不代停服务——停服务必须由人在项目或 Prune 端口页确认。不要根据本结果自动 kill。",
+            "inputSchema": {
+                "type": "object",
+                "properties": {
+                    "port": {
+                        "type": "number",
+                        "description": "只看这个端口。缺省 = 全量证据表。"
+                    }
+                }
+            }
         }
     ])
 }
@@ -278,13 +292,15 @@ pub fn run_tool(name: &str, args: &Value) -> Result<Value, String> {
         "swap_report" => Ok(tool_swap_report()),
         "net_sites" => Ok(tool_net_sites()),
         "prune_why" => Ok(tool_why(args)),
+        "idle_servers" => Ok(tool_idle_servers(args)),
         // 执行类请求显式拒绝（M29）：让 Agent 与读代码的人都直接看到底线，
-        // 而不是落进 unknown tool 的笼统报错。此清单只增不减。
+        // 而不是落进 unknown tool 的笼统报错。此清单只增不减——含竞品常用的
+        // kill_port / cleanup / orphans 杀动词，对打「MCP 可杀」的便利叙事。
         "reclaim" | "clean" | "clean_item" | "execute" | "delete" | "remove" | "kill" | "write"
-        | "trash" => Err(
-            "MCP 通道只读（代码层底线，测试固化）：清理执行只能由人在 Prune GUI 里确认 \
-             （白名单 + 废纸篓 + 20 GB 熔断三层护栏在 GUI 侧）。\
-             如需了解可回收体量，请改用只读工具 disk_scan / disk_report。"
+        | "trash" | "kill_port" | "cleanup" | "cleanup_agent_leftovers" | "orphans_kill"
+        | "force_kill" | "stop" | "quit" => Err(
+            "MCP 通道只读（代码层底线，测试固化）：清理 / 停进程只能由人在 Prune GUI 或项目里确认。\
+             闲置/孤儿嫌疑请用只读工具 idle_servers；可回收体量请用 disk_scan / disk_report。"
                 .into(),
         ),
         other => Err(format!("unknown tool: {other}")),
@@ -735,6 +751,55 @@ fn tool_port_conflicts(args: &Value) -> Value {
     })
 }
 
+/// 闲置 / 孤儿嫌疑只读归因：端口快照 + 进程旁证（ppid / 存活时长）。
+/// 与 F18 灵动岛 30 min 状态机互补——Agent 要的是此刻证据，不是等半小时。
+fn tool_idle_servers(args: &Value) -> Value {
+    let port = args
+        .get("port")
+        .and_then(|v| v.as_u64())
+        .filter(|p| *p > 0 && *p <= 65535)
+        .map(|p| p as u16);
+
+    let snap = prune_core::net::ports::scan(None);
+    let entries: Vec<prune_core::net::PortEntry> = snap
+        .entries
+        .iter()
+        .filter(|e| port.map(|p| e.port == p).unwrap_or(true))
+        .cloned()
+        .collect();
+
+    // 旁证：只扫进程表拿 ppid / start_time / rss，不做 footprint 深探
+    let mut scanner = Scanner::new();
+    let scanned = scanner.scan();
+    let mut hints = HashMap::new();
+    for p in &scanned.procs {
+        hints.insert(
+            p.pid,
+            prune_core::net::idle::ProcHint {
+                ppid: p.ppid,
+                start_time: p.start_time,
+                rss: p.rss,
+            },
+        );
+    }
+    let now_unix = std::time::SystemTime::now()
+        .duration_since(std::time::UNIX_EPOCH)
+        .map(|d| d.as_secs())
+        .unwrap_or(0);
+    let report = prune_core::net::idle::classify(&entries, &hints, now_unix);
+
+    json!({
+        "schemaVersion": 1,
+        "at": snap.at,
+        "scanMs": snap.scan_ms,
+        "coverage": snap.coverage,
+        "idleNow": report.idle_now,
+        "orphanSuspect": report.orphan_suspect,
+        "items": report.items,
+        "note": report.note,
+    })
+}
+
 /// F16 `prune_why`（f16 方案 §3.3）：白话解释。结论只产自 `net::why::why()`
 /// 纯函数（CLI `prune why` 同源），本函数附上 Coverage 让 Agent 能自己核口径。
 fn tool_why(args: &Value) -> Value {
@@ -1035,7 +1100,8 @@ mod tests {
                 "swap_report",
                 "net_sites",
                 "net_diag",
-                "prune_why"
+                "prune_why",
+                "idle_servers"
             ]
         );
         for t in defs.as_array().unwrap() {
@@ -1102,13 +1168,35 @@ mod tests {
             }
         }
         // 显式拒绝：错误信息必须让人能看懂是底线而不是没实现
-        for name in ["reclaim", "clean", "execute", "delete", "remove", "kill"] {
+        for name in [
+            "reclaim",
+            "clean",
+            "execute",
+            "delete",
+            "remove",
+            "kill",
+            "kill_port",
+            "cleanup",
+            "cleanup_agent_leftovers",
+            "stop",
+        ] {
             let err = run_tool(name, &Value::Null).unwrap_err();
             assert!(
                 err.contains("只读"),
                 "执行类工具 {name} 应显式拒绝并说明只读底线，实际报错：{err}"
             );
         }
+    }
+
+    #[test]
+    fn idle_servers_returns_structure() {
+        let v = tool_idle_servers(&json!({}));
+        assert_eq!(v["schemaVersion"], 1);
+        assert!(v["items"].is_array());
+        assert!(v["idleNow"].is_number());
+        assert!(v["orphanSuspect"].is_number());
+        let note = v["note"].as_str().unwrap_or("");
+        assert!(note.contains("不代杀"), "note 必须声明不代杀纪律：{note}");
     }
 
     #[test]
