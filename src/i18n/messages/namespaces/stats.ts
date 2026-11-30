@@ -20,6 +20,15 @@ const zh = {
     scopeTip: "L1 零后悔 · L2 可再生 · L3 需判断 · L4 只给命令、不计入总量",
     l4Note: "L4 为斜纹段，不计入总量",
     note: "各档口径悬浮可见 · 点击进入存储页执行清理",
+    noteShort: "L4 悬停可见 · 进入存储页执行清理",
+    l4Tip: "L4 {size} · 只给命令不计入主数字",
+    ctaClean: "去清理 →",
+    ctaCleanTip: "进入存储页查看分级并清理 · 不会在此执行删除",
+    ctaReview: "去复核 →",
+    ctaReviewTip: "进入存储页复核需确认项 · 不会自动删除",
+    ctaDetail: "看明细",
+    cleanTitle: "很干净",
+    cleanNote: "可回收主数字接近零 · 仍可下钻看分级明细",
   },
   unscanned: {
     title: "还没扫描过这台 Mac",
@@ -45,6 +54,7 @@ const zh = {
     ports: "端口",
     down: "下载",
     up: "上传",
+    net: "网络",
   },
   caption: {
     memory: "physicalUsed / 总量 · 含被压缩与换出的部分（footprint 口径）",
@@ -69,6 +79,7 @@ const zh = {
     deviceTemp: "CPU {temp} ℃",
     accessories: "蓝牙配件 {n}",
     lanDevices: "局域网设备 {n}",
+    culprit: "头号 · {name} {value}",
   },
   /** W2/D-07：本地服务卡（关注层 + 冲突；点击行 → 端口页定位） */
   localService: {
@@ -143,6 +154,15 @@ const en: MessageTree<typeof zh> = {
     scopeTip: "L1 never regret · L2 regenerable · L3 needs judgment · L4 commands only, excluded",
     l4Note: "L4 is the hatched segment and is not counted in the total",
     note: "Hover a tier for details · click to open Storage",
+    noteShort: "L4 on hover · open Storage to clean",
+    l4Tip: "L4 {size} · commands only, not in the main total",
+    ctaClean: "Clean up →",
+    ctaCleanTip: "Open Storage to review tiers and clean · nothing is deleted here",
+    ctaReview: "Review →",
+    ctaReviewTip: "Open Storage to review items that need confirmation · nothing auto-deletes",
+    ctaDetail: "Details",
+    cleanTitle: "All clear",
+    cleanNote: "Reclaimable total is near zero · you can still open the tier breakdown",
   },
   unscanned: {
     title: "This Mac hasn't been scanned yet",
@@ -168,6 +188,7 @@ const en: MessageTree<typeof zh> = {
     ports: "Ports",
     down: "Download",
     up: "Upload",
+    net: "Network",
   },
   caption: {
     memory: "physicalUsed / total · includes compressed and swapped-out memory (footprint basis)",
@@ -192,6 +213,7 @@ const en: MessageTree<typeof zh> = {
     deviceTemp: "CPU {temp} ℃",
     accessories: "{n} Bluetooth accessories",
     lanDevices: "{n} LAN devices",
+    culprit: "Top · {name} {value}",
   },
   /** W2/D-07: local services card (watched layer + conflicts; click a row to focus the Ports page) */
   localService: {

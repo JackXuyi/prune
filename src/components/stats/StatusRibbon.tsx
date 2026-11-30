@@ -8,12 +8,15 @@ import type { DrillTab } from "../../types/drill";
 import { MiniGauge } from "./MiniGauge";
 
 /**
- * 状态带（eul 签名形态 · 首页重设计）：一段圆角长条内 7 段 hairline 分隔，
- * 每段 = 图标位 + mono 读数，零文字标题——扫一眼即得全部活值。
+ * 状态带（eul · 总览 v7）：一段圆角长条内最多 6 段 hairline 分隔，
+ * 每段 = 图标位 + mono 读数，零文字标题。
  *
- * 图标位二态（「环=占比」纪律）：百分比段（CPU / 内存 / 磁盘 / 电池）用
- * MiniGauge；速率 / 端口计数用图标芯片。口径全部进 tooltip；每段可点，
- * 直达对应 tab（与磁贴同一套下钻红线：只导航，不做任何清理动作）。
+ * v7 相对初版：
+ * - Net ↓/↑ **合并为一段**（双行 mono；↑ 用 `domain-net-up`）
+ * - Battery 在 `< board-sm`（720–779）隐藏，避免 7 段挤爆
+ *
+ * 图标位二态（「环=占比」纪律）：百分比段用 MiniGauge；速率 / 端口用图标芯片。
+ * 口径全进 tooltip；每段可点，只导航、不清理。
  */
 export function StatusRibbon({
   cpu,
@@ -42,7 +45,6 @@ export function StatusRibbon({
 
   return (
     <RibbonShell ariaLabel={t("nav.stats")}>
-      {/* CPU → 应用页（按 CPU 排序） */}
       <RibbonSeg
         title={`${t("stats.caption.cpu")}${cpu.sub[0] ? ` · ${cpu.sub[0]}` : ""}`}
         onClick={() => onDrill("resources")}
@@ -51,7 +53,6 @@ export function StatusRibbon({
         <RibbonValue value={cpu.main} unit={cpu.unit} />
       </RibbonSeg>
 
-      {/* 内存（主读数是字节，占比才是百分比——读数取 ratio） */}
       <RibbonSeg
         title={`${t("stats.caption.memory")}${mem.sub[0] ? ` · ${mem.sub[0]}` : ""}`}
         onClick={() => onDrill("memory")}
@@ -60,7 +61,6 @@ export function StatusRibbon({
         <RibbonValue value={mem.ratio != null ? formatPercent(mem.ratio) : "—"} />
       </RibbonSeg>
 
-      {/* 磁盘（同上：读数取占比；可回收口径在 tooltip） */}
       <RibbonSeg
         title={`${t("stats.caption.disk")}${disk.sub[0] ? ` · ${disk.sub[0]}` : ""}`}
         onClick={() => onDrill("disk")}
@@ -69,23 +69,32 @@ export function StatusRibbon({
         <RibbonValue value={disk.ratio != null ? formatPercent(disk.ratio) : "—"} />
       </RibbonSeg>
 
-      {/* 下载 / 上传：各自读数，非百分比 → 图标芯片 */}
+      {/* Net 合并段：↓ domain-net · ↑ domain-net-up */}
       <RibbonSeg
-        title={`${t("stats.caption.down")} · ${t("stats.net.m5", { value: netDown.avgText })}`}
+        title={`${t("stats.caption.down")} · ${t("stats.net.m5", { value: netDown.avgText })} · ${t("stats.caption.up")} · ${t("stats.net.m5", { value: netUp.avgText })}`}
         onClick={() => onDrill("net")}
+        className="flex-col gap-0.5 py-1"
       >
-        <RibbonChip color="var(--color-domain-net)" icon={<DownloadIcon size={13} />} />
-        <RibbonValue value={netDown.main} unit={netDown.unit} />
-      </RibbonSeg>
-      <RibbonSeg
-        title={`${t("stats.caption.up")} · ${t("stats.net.m5", { value: netUp.avgText })}`}
-        onClick={() => onDrill("net")}
-      >
-        <RibbonChip color="var(--color-domain-net)" icon={<UploadIcon size={13} />} />
-        <RibbonValue value={netUp.main} unit={netUp.unit} />
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-mono text-[12px] leading-none font-semibold tabular-nums text-domain-net">
+          <DownloadIcon size={11} className="shrink-0" />
+          <span className="min-w-0 truncate">
+            {netDown.status === "ok" ? netDown.main : "—"}
+            {netDown.status === "ok" && netDown.unit ? (
+              <span className="ml-0.5 text-[9.5px] font-medium text-ink-faint">{netDown.unit}</span>
+            ) : null}
+          </span>
+        </span>
+        <span className="flex min-w-0 items-center gap-1.5 whitespace-nowrap font-mono text-[12px] leading-none font-semibold tabular-nums text-domain-net-up">
+          <UploadIcon size={11} className="shrink-0" />
+          <span className="min-w-0 truncate">
+            {netUp.status === "ok" ? netUp.main : "—"}
+            {netUp.status === "ok" && netUp.unit ? (
+              <span className="ml-0.5 text-[9.5px] font-medium text-ink-faint">{netUp.unit}</span>
+            ) : null}
+          </span>
+        </span>
       </RibbonSeg>
 
-      {/* 端口：非百分比 → 图标芯片；有对外暴露时数值转警示色（颜色不是唯一载体，tooltip 里有明文） */}
       <RibbonSeg
         title={`${t("stats.caption.ports")}${port.sub[0] ? ` · ${port.sub[0]}` : ""}`}
         onClick={() => onDrill("ports")}
@@ -97,9 +106,10 @@ export function StatusRibbon({
         />
       </RibbonSeg>
 
-      {/* 电池：台式机整段隐藏 */}
+      {/* 电池：台式机隐藏；窄窗（< board-sm）亦隐藏，避免 6+ 段挤爆 */}
       {battery?.percent != null ? (
         <RibbonSeg
+          className="hidden board-sm:flex"
           title={t("hw.strip.batteryAria", { pct: battery.percent.toFixed(0) })}
           onClick={() => onDrill("device")}
         >

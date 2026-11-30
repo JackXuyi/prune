@@ -35,21 +35,25 @@ const SEG =
 export function RibbonSeg({
   title,
   onClick,
+  className = "",
   children,
 }: {
   title: string;
   onClick?: () => void;
+  /** 可选附加类（窄窗隐藏、Net 合并段竖排等） */
+  className?: string;
   children: ReactNode;
 }) {
+  const cls = `${SEG} ${className}`.trim();
   if (!onClick) {
     return (
-      <div className={SEG} title={title}>
+      <div className={cls} title={title}>
         {children}
       </div>
     );
   }
   return (
-    <button type="button" className={`${SEG} cursor-pointer hover:bg-chip`} title={title} onClick={onClick}>
+    <button type="button" className={`${cls} cursor-pointer hover:bg-chip`} title={title} onClick={onClick}>
       {children}
     </button>
   );
