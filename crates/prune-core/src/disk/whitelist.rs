@@ -217,6 +217,41 @@ pub const ENTRIES: &[WhitelistEntry] = &[
         a1_scope: false,
         os: Os::All,
     },
+    // pip / uv：Mac/Linux 走 XDG `~/.cache`；Windows 仍用下方 win-pip。
+    // 不登记 site-packages / venv——那是环境本身，不是可再生缓存。
+    WhitelistEntry {
+        key: "pip",
+        label: "pip 缓存",
+        rel: ".cache/pip",
+        level: Level::L2,
+        a1_scope: false,
+        os: Os::All,
+    },
+    WhitelistEntry {
+        key: "uv",
+        label: "uv 缓存",
+        rel: ".cache/uv",
+        level: Level::L2,
+        a1_scope: false,
+        os: Os::All,
+    },
+    // Go 编译缓存（GOCACHE）：与 gomod（下载的源码）分开；重编可再生。
+    WhitelistEntry {
+        key: "go-build",
+        label: "Go 编译缓存",
+        rel: "Library/Caches/go-build",
+        level: Level::L2,
+        a1_scope: false,
+        os: Os::MacOnly,
+    },
+    WhitelistEntry {
+        key: "go-build-xdg",
+        label: "Go 编译缓存（XDG）",
+        rel: ".cache/go-build",
+        level: Level::L2,
+        a1_scope: false,
+        os: Os::All,
+    },
     // ---------- Xcode ----------
     WhitelistEntry {
         key: "deriveddata",
@@ -349,6 +384,40 @@ pub const ENTRIES: &[WhitelistEntry] = &[
         key: "cursor-caches",
         label: "Cursor 系统缓存",
         rel: "Library/Caches/com.todesktop.230313mzl4w4u92",
+        level: Level::L2,
+        a1_scope: false,
+        os: Os::MacOnly,
+    },
+    // Windsurf（Codeium Electron IDE）：只登记 Cache / CachedData / GPUCache / logs。
+    // User/ 下 state、workspaceStorage、对话与登录态永不登记——与 Cursor 同口径。
+    WhitelistEntry {
+        key: "windsurf-cache",
+        label: "Windsurf HTTP 缓存",
+        rel: "Library/Application Support/Windsurf/Cache",
+        level: Level::L2,
+        a1_scope: false,
+        os: Os::MacOnly,
+    },
+    WhitelistEntry {
+        key: "windsurf-cacheddata",
+        label: "Windsurf V8 代码缓存",
+        rel: "Library/Application Support/Windsurf/CachedData",
+        level: Level::L2,
+        a1_scope: false,
+        os: Os::MacOnly,
+    },
+    WhitelistEntry {
+        key: "windsurf-gpu",
+        label: "Windsurf GPU 缓存",
+        rel: "Library/Application Support/Windsurf/GPUCache",
+        level: Level::L2,
+        a1_scope: false,
+        os: Os::MacOnly,
+    },
+    WhitelistEntry {
+        key: "windsurf-logs",
+        label: "Windsurf 日志",
+        rel: "Library/Application Support/Windsurf/logs",
         level: Level::L2,
         a1_scope: false,
         os: Os::MacOnly,
@@ -898,6 +967,7 @@ mod tests {
                 || e.key.starts_with("claude-")
                 || e.key.starts_with("codex-")
                 || e.key.starts_with("chatgpt-")
+                || e.key.starts_with("windsurf-")
                 || e.key.starts_with("win-cursor-")
                 || e.key.starts_with("win-claude-")
             {
@@ -909,6 +979,25 @@ mod tests {
                     );
                 }
             }
+        }
+    }
+
+    #[test]
+    fn gap_fill_package_and_windsurf_registered() {
+        // P1：补关键缺口，不拼条数——pip/uv（Mac 此前缺）、go-build、Windsurf 缓存面
+        for (k, level, os) in [
+            ("pip", Level::L2, Os::All),
+            ("uv", Level::L2, Os::All),
+            ("go-build", Level::L2, Os::MacOnly),
+            ("go-build-xdg", Level::L2, Os::All),
+            ("windsurf-cache", Level::L2, Os::MacOnly),
+            ("windsurf-cacheddata", Level::L2, Os::MacOnly),
+            ("windsurf-gpu", Level::L2, Os::MacOnly),
+            ("windsurf-logs", Level::L2, Os::MacOnly),
+        ] {
+            let e = ENTRIES.iter().find(|e| e.key == k).expect("登记项应存在");
+            assert_eq!(e.level, level, "{k} 级别");
+            assert_eq!(e.os, os, "{k} 平台");
         }
     }
 

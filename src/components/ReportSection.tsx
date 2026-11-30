@@ -1,8 +1,8 @@
 /**
  * 设置页「体检报告」卡片（复用已装 CLI，docs/w1-report-sample-plan.md §10）。
  *
- * 生成走 Rust 侧 report_generate：探测本机 prune CLI（≥ v0.13）→ spawn 五条
- * 只读命令（doctor 独占跑）→ 组装九段 MD（脚注溯源 / 0≠读不到 / 脱敏）→
+ * 生成走 Rust 侧 report_generate：探测本机 prune CLI（≥ v0.18）→
+ * spawn 一次 `prune report --md --out <reports/>`（D-14 统一入口）→
  * 写入 app_data_dir/reports/。全程不联网、不删任何文件。
  *
  * 未装 CLI 时不挡路：只给安装提示，指向 brew 与仓库脚本两条路径。

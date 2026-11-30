@@ -249,6 +249,26 @@ prune doctor --timeout 10            # 单域超时上限（秒，封顶 30）
 
 JSON 顶层键：`schemaVersion`, `at`, `elapsedMs`, `findings`, `coverage`
 
+## prune report
+
+统一体检报告导出（D-14）。采集 `doctor` / `scan` / `mem` / `port --conflicts` / `projects` 的契约 JSON，组装九段 Markdown（脚注溯源、「0 ≠ 读不到」、脱敏）。GUI 设置页走同一入口。
+
+```sh
+prune report                              # Markdown → stdout（默认）
+prune report --md --out ~/Desktop/r.md    # 写文件并打印路径
+prune report --json                       # 契约 JSON → stdout
+prune report --md --json --out /tmp/out/  # 双格式时 --out 必须是目录
+prune report --no-redact                  # 调试：跳过主机名/用户名/内网 IP 脱敏
+```
+
+- 默认输出 Markdown；只给 `--json` 时输出 JSON
+- `--out` 为文件则写入该路径；为目录则写入 `report-<unix>.{md,json}`
+- 同时要 `--md` 与 `--json` 时，`--out` **必须是目录**
+- 部分域读不到 → stderr 打「降级：…」，报告正文仍保留对应章节结构；全部失败 → 退出码 4
+- 不联网、不删文件；报告完全本机生成
+
+JSON 顶层键：`schemaVersion`, `kind`, `cliVersion`, `elapsedMs`, `collected`
+
 ## prune app
 
 一个应用的五域资源画像：进程/内存/CPU/端口/连接/磁盘。

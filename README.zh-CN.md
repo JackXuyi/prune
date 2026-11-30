@@ -113,6 +113,8 @@ prune mcp                           # MCP stdio server（AI Agent 查询入口�
 ```
 prune doctor [--json] [--only disk,mem,port,net] [--timeout N]
                                     # 四域体检：磁盘/内存/端口/网络的结论+证据+下一步
+prune report [--md] [--json] [--out PATH] [--no-redact]
+                                    # 统一体检报告（默认九段 Markdown，或契约 JSON）
 prune mcp install [--client claude|cursor|vscode|all] [--write] [--json]
                                     # 把 MCP server 写进客户端配置（默认 dry-run；--write 才落盘）
 ```
@@ -299,7 +301,7 @@ Prune 不要 root、不要全盘访问、不要辅助功能。macOS 唯一一次
 
 ## 状态与路线图
 
-源码版本：**v0.13.1**——免费、MIT 许可，未来两个季度没有商业化计划。顶部徽章跟随 Releases 页最新**已构建发布**的版本。
+源码版本：**v0.18.0**——免费、MIT 许可，未来两个季度没有商业化计划。顶部徽章跟随 Releases 页最新**已构建发布**的版本。
 
 | 方向 | 状态 |
 | --- | --- |

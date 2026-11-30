@@ -152,7 +152,7 @@ export function autostartSet(enabled: boolean): Promise<void> {
 
 // ---------------------------------------------------------------- 体检报告（复用已装 CLI）
 
-/** 本机探测到的 prune CLI；null = 未装或 < v0.13（无 doctor 子命令） */
+/** 本机探测到的 prune CLI；null = 未装或 < v0.18（无 `prune report`） */
 export interface ReportCliInfo {
   path: string;
   version: string;

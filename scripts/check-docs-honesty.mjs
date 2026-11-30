@@ -32,6 +32,11 @@
  *             防止再出现「usage 写了 3、代码从不返回」类脱节（W1-DP-2 修复
  *             的教训固化成门禁）。
  *
+ *   检查 F —— README 源码版本对账：中英 README 正文声明的源码版本
+ *             （`源码版本：**vX.Y.Z**` / `Source version: **vX.Y.Z**`）必须与
+ *             `package.json` 的 version 一致。徽章跟 Releases；正文跟源码——
+ *             两处再漂一次就是对用户的诚信欠账（v0.13.1 正文拖到 v0.18.0 的教训）。
+ *
  * 接线：package.json build 链（check-i18n 之后）+ `pnpm check:docs` 本地单独跑。
  * 纯静态解析，零依赖、零构建，ubuntu runner 1 秒内完成。
  */
@@ -448,6 +453,37 @@ if (refText) {
 }
 
 // ---------------------------------------------------------------------------
+// 检查 F：README 源码版本 ↔ package.json
+// ---------------------------------------------------------------------------
+
+const pkgVersion = JSON.parse(readFileSync(join(root, 'package.json'), 'utf8')).version;
+const README_VERSION_SPECS = [
+  {
+    file: 'README.zh-CN.md',
+    re: /源码版本：\*\*v(\d+\.\d+\.\d+)\*\*/,
+    label: '源码版本',
+  },
+  {
+    file: 'README.md',
+    re: /Source version:\s*\*\*v(\d+\.\d+\.\d+)\*\*/,
+    label: 'Source version',
+  },
+];
+for (const spec of README_VERSION_SPECS) {
+  const text = readFileSync(join(root, spec.file), 'utf8');
+  const m = text.match(spec.re);
+  if (!m) {
+    problems.push(
+      `${spec.file} 找不到「${spec.label}: **vX.Y.Z**」声明（检查 F 解析失效或正文被改写）`,
+    );
+  } else if (m[1] !== pkgVersion) {
+    problems.push(
+      `${spec.file} ${spec.label} 写 v${m[1]}，package.json 是 ${pkgVersion}（源码版本必须对齐）`,
+    );
+  }
+}
+
+// ---------------------------------------------------------------------------
 
 if (problems.length) {
   console.error(`✗ 文档诚信检查失败（${problems.length} 项）：\n`);
@@ -465,5 +501,6 @@ console.log(
     `；执行类动词显式拒绝 ${rejectedVerbs.length} 个（${rejectedVerbs.join(', ')}）` +
     `；编辑器配方 ${EDITOR_DOCS.length} 份命令对账一致（子命令 ${USAGE_SUBCOMMANDS.join('/')}）` +
     `；cli-reference 对账一致（${[...new Set(USAGE_SUBCOMMANDS)].length} 子命令 ↔ ${CLI_REF}，` +
-    `退出码 ${enumCodes.size} 个文档↔枚举双向相等）`,
+    `退出码 ${enumCodes.size} 个文档↔枚举双向相等）` +
+    `；README 源码版本 v${pkgVersion} 中英对齐 package.json`,
 );

@@ -157,7 +157,7 @@ const zh = {
     desc:
       "在本机跑五条只读命令（doctor / scan / mem / port / projects，约 1 分钟），出一份九段 Markdown 报告：每个数字带来源脚注，读不到的写明原因，不自动删除任何东西。",
     detecting: "检测 prune CLI…",
-    notFound: "未检测到 prune CLI（需要 v0.13+）",
+    notFound: "未检测到 prune CLI（需要 v0.18+，含 report）",
     notFoundHint: "brew install prune 后重开设置页；或用仓库脚本 pnpm report:sample",
     cliFound: "CLI {version}",
     generate: "生成报告",
@@ -345,7 +345,7 @@ const en: MessageTree<typeof zh> = {
     desc:
       "Runs five read-only commands locally (doctor / scan / mem / port / projects, ~1 min) and produces a nine-section Markdown report: every number footnoted to its source, unreadable items say why, nothing is deleted automatically.",
     detecting: "Detecting prune CLI…",
-    notFound: "prune CLI not found (v0.13+ required)",
+    notFound: "prune CLI not found (v0.18+ with report required)",
     notFoundHint: "Run brew install prune and reopen Settings; or use the repo script pnpm report:sample",
     cliFound: "CLI {version}",
     generate: "Generate report",

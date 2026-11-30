@@ -13,6 +13,7 @@ mod doctor;
 mod emit_script;
 mod mcp;
 mod mcp_install;
+mod report;
 mod watch;
 
 use std::io::{BufRead, Write};
@@ -126,6 +127,14 @@ pub enum Command {
         json: bool,
         only: Vec<doctor::Domain>,
         timeout: u64,
+    },
+    /// `prune report [--md] [--json] [--out PATH] [--no-redact]`：
+    /// 统一体检报告导出（D-14）——九段 Markdown / 契约 JSON
+    Report {
+        md: bool,
+        json: bool,
+        out: Option<PathBuf>,
+        redact: bool,
     },
     Mcp,
     /// `prune mcp install [--client claude|cursor|vscode|all] [--write] [--json] [--force]`
@@ -600,6 +609,37 @@ pub fn parse_args(args: &[String]) -> Result<Command, String> {
                 timeout,
             })
         }
+        "report" => {
+            let mut md = false;
+            let mut json = false;
+            let mut out: Option<PathBuf> = None;
+            let mut redact = true;
+            let all: Vec<&str> = it.map(|s| s.as_str()).collect();
+            let mut i = 0;
+            while i < all.len() {
+                match all[i] {
+                    "-h" | "--help" => return Err(usage()),
+                    "--md" => md = true,
+                    "--json" => json = true,
+                    "--no-redact" => redact = false,
+                    "--out" => {
+                        i += 1;
+                        let v = all
+                            .get(i)
+                            .ok_or_else(|| "--out 需要一个路径".to_string())?;
+                        out = Some(PathBuf::from(v));
+                    }
+                    other => return Err(format!("report 不认识参数 {other:?}\n{}", usage())),
+                }
+                i += 1;
+            }
+            Ok(Command::Report {
+                md,
+                json,
+                out,
+                redact,
+            })
+        }
         "projects" => {
             let mut days = 30u32;
             let mut json = false;
@@ -712,6 +752,9 @@ fn usage() -> String {
   prune projects [--days N] [--json]  项目依赖账本（按天趋势，默认 30 天）
   prune doctor [--json] [--only disk,mem,port,net] [--timeout N]
                                       四域体检：磁盘/内存/端口/网络的结论+证据+下一步
+  prune report [--md] [--json] [--out PATH] [--no-redact]
+                                      统一体检报告：九段 Markdown（默认）或契约 JSON；
+                                      --out 写文件（双格式时必须是目录）并打印路径
   prune app <家族名> [--json]         一个应用的资源画像：进程/内存/CPU/端口/连接/磁盘
   prune lan [--scan] [--json]         局域网设备与暴露面（默认只读邻居表；--scan 全段探测）
   prune mcp                           启动 MCP stdio server（AI Agent 查询入口）
@@ -786,6 +829,17 @@ fn main() {
             only,
             timeout_secs: timeout,
             json,
+        }),
+        Command::Report {
+            md,
+            json,
+            out,
+            redact,
+        } => report::run(&report::Opts {
+            md,
+            json,
+            out,
+            redact,
         }),
         Command::Port {
             port,
@@ -2928,6 +2982,24 @@ mod tests {
         );
         assert_eq!(parse_args(&[s("mcp")]).unwrap(), Command::Mcp);
         assert_eq!(parse_args(&[s("--version")]).unwrap(), Command::Version);
+        assert_eq!(
+            parse_args(&[s("report"), s("--md"), s("--out"), s("/tmp/r.md")]).unwrap(),
+            Command::Report {
+                md: true,
+                json: false,
+                out: Some(PathBuf::from("/tmp/r.md")),
+                redact: true,
+            }
+        );
+        assert_eq!(
+            parse_args(&[s("report"), s("--json"), s("--no-redact")]).unwrap(),
+            Command::Report {
+                md: false,
+                json: true,
+                out: None,
+                redact: false,
+            }
+        );
     }
 
     #[test]

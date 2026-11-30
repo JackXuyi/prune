@@ -130,6 +130,8 @@ prune mcp                           # MCP server over stdio (agent query entry p
 ```
 prune doctor [--json] [--only disk,mem,port,net] [--timeout N]
                                     # four-domain checkup: verdict + evidence + next step for disk/mem/ports/net
+prune report [--md] [--json] [--out PATH] [--no-redact]
+                                    # unified checkup report (nine-section Markdown by default, or contract JSON)
 prune mcp install [--client claude|cursor|vscode|all] [--write] [--json]
                                     # write the MCP server into client config (dry-run by default; --write to apply)
 ```
@@ -316,7 +318,7 @@ Plus the product-level commitment: **zero telemetry**. No analytics SDK, no phon
 
 ## Status and roadmap
 
-Source version: **v0.13.1** — free, MIT, no commercial plan for the next two quarters. The badge at the top tracks the newest **published** build on the Releases page.
+Source version: **v0.18.0** — free, MIT, no commercial plan for the next two quarters. The badge at the top tracks the newest **published** build on the Releases page.
 
 | Area | State |
 | --- | --- |
