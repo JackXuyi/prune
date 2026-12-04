@@ -2,12 +2,16 @@ import { useI18n } from "../../i18n/store";
 import { splitSpeed } from "../../lib/statsReadout";
 import { formatSpeed, type NetTotalStatus } from "../../types/net";
 import { AreaChart } from "../charts/AreaChart";
+import { heroDirectionStyle } from "../DomainHeroShell";
 import { DownloadIcon, UploadIcon } from "../icons";
 
 /**
  * 监测页 Hero（ui-polish-v6 P1）：双轨 ↓/↑ 主读数 + 各自走势。
  * 图形锚 = 成对图标（禁 rotate）+ mono 大读数 + AreaChart；
  * warmup / unavailable 显示「—」，绝不写 0 B/s。
+ *
+ * 不走 `DomainHeroShell`：这是成对方向卡，不是左右分栏构成 Hero；
+ * 洗光统一经 `heroDirectionStyle`，与分栏壳分轨。
  */
 export function NetMonitorHero({
   status,
@@ -67,11 +71,8 @@ function DirectionCard({
 
   return (
     <div
-      className="rounded-hero border border-hairline-soft bg-surface-raised px-4 py-3"
-      style={{
-        backgroundImage: `linear-gradient(135deg, color-mix(in srgb, ${color} 10%, transparent), transparent 70%)`,
-        borderColor: `color-mix(in srgb, ${color} 28%, var(--color-hairline-soft))`,
-      }}
+      className="rounded-hero border border-hairline-soft px-4 py-3"
+      style={heroDirectionStyle(color)}
       title={t("net.ownScale")}
     >
       <div className="flex items-center gap-2">

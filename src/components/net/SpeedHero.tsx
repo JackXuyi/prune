@@ -2,6 +2,7 @@ import { useI18n } from "../../i18n/store";
 import { formatClock } from "../../lib/format";
 import { useNetDiagStore } from "../../stores/netDiagStore";
 import { rpmLevelLabel } from "../../types/net";
+import { DomainHeroShell } from "../DomainHeroShell";
 import { HeroLeadStat } from "../HeroLeadStat";
 import { LegendDot, LegendRow } from "../LegendRow";
 import { Badge } from "../primitives";
@@ -15,6 +16,8 @@ import { GhostButton, GIGABIT_BPS, rpmTone, splitMbps } from "./bits";
  * - running 态不显示中间值：只有扫光进度 + 提示文案，完成一次性给 ↓/↑/RPM；
  * - 没跑过显示「—」+ 指路，不显示 0 Mbps；
  * - 构成条参考 = 1 Gbps 扣协议开销的实测可用值，条满只说明「不低于参考」。
+ *
+ * 壳走 `DomainHeroShell layout="split"`（与 Mem/St 同皮；右栏固定 232px）。
  */
 export function SpeedHero() {
   const { t, locale } = useI18n();
@@ -33,8 +36,10 @@ export function SpeedHero() {
   const upPct = speed ? Math.min(100, (speed.upBps / GIGABIT_BPS) * 100) : 0;
 
   return (
-    <section
-      className="grid h-auto min-h-[128px] shrink-0 grid-cols-1 items-stretch gap-5 rounded-[16px] border border-domain-net/25 bg-gradient-to-br from-domain-net/[0.09] to-transparent bg-surface-raised px-[18px] py-3 board-md:h-[128px] board-md:grid-cols-[minmax(0,1fr)_232px]"
+    <DomainHeroShell
+      domainColor="var(--color-domain-net)"
+      height={128}
+      layout="split"
       title={t("net.speed.gigabit")}
     >
       {/* 左：主读数 + 构成条 + 图例 */}
@@ -112,7 +117,7 @@ export function SpeedHero() {
         </LegendRow>
       </div>
 
-      {/* 右：RPM 数值块 + 开始按钮 */}
+      {/* 右：RPM 数值块 + 开始按钮（测速 CTA，不用 HeroMetaPanel 的重扫约定） */}
       <div className="flex min-w-0 flex-col justify-center gap-1 border-l border-hairline-soft pl-[18px]">
         <span className="flex items-center gap-1.5 text-[10px] text-ink-faint">
           {t("net.speed.rpm")}
@@ -149,6 +154,6 @@ export function SpeedHero() {
           {speedRunning ? t("net.test.heroRunningBtn") : t("net.speed.start")}
         </GhostButton>
       </div>
-    </section>
+    </DomainHeroShell>
   );
 }

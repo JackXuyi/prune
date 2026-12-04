@@ -2,8 +2,8 @@ import type { ReactNode } from "react";
 
 import { CellBar } from "../CellBar";
 import { AppIcon } from "../AppIcon";
+import { CardOpenChevron, DomainWash } from "../DomainWash";
 import {
-  ChevronRightIcon,
   ChipIcon,
   DatabaseIcon,
   DownloadIcon,
@@ -94,20 +94,7 @@ export function ResourceCard({
       className="group relative col-span-1 flex w-full flex-col overflow-hidden rounded-card border border-hairline-soft bg-surface-raised px-3 pt-2 pb-2.5 text-left transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-px hover:border-hairline hover:shadow-lg hover:shadow-black/10 disabled:cursor-default disabled:hover:translate-y-0 disabled:hover:border-hairline-soft disabled:hover:shadow-none"
     >
       {/* 透镜：顶缘域色洗光 + 底缘发丝线（跟当前排序），与首页磁贴同一套皮 */}
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${lensColor} 6%, transparent), transparent 60%)`,
-        }}
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
-        style={{
-          background: `linear-gradient(90deg, transparent, color-mix(in srgb, ${lensColor} 40%, transparent) 30%, color-mix(in srgb, ${lensColor} 40%, transparent) 70%, transparent)`,
-        }}
-      />
+      <DomainWash color={lensColor} />
 
       {/* w-full：WKWebView 里 button 作 flex 容器时交叉轴 stretch 不生效（同 DomainCard） */}
       <div className="relative flex w-full items-center gap-2">
@@ -142,10 +129,7 @@ export function ResourceCard({
           value={conns == null ? "—" : String(conns.established)}
           title={portsReady ? t("resources.connsTip") : t("resources.connsUnscannedTip")}
         />
-        <ChevronRightIcon
-          size={11}
-          className="shrink-0 text-ink-faint opacity-0 transition-[opacity,transform] group-hover:translate-x-0.5 group-hover:opacity-100"
-        />
+        {onOpen ? <CardOpenChevron /> : null}
       </div>
 
       {/* 指标区：窄卡单列四行（图标 + 条 + 读数）——2×2 在 240px 卡里会把条压成 20px，

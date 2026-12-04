@@ -2,7 +2,7 @@ import type { ReactNode } from "react";
 
 import type { Tone } from "../../lib/statsReadout";
 import { domainChipStyle } from "../domainChip";
-import { ChevronRightIcon } from "../icons";
+import { CardOpenChevron, DomainWash } from "../DomainWash";
 import { MiniGauge } from "./MiniGauge";
 
 /** 主读数行（InfoTile）：数值 + 弱化单位 + 共用分母；由调用方从 Readout 拆出 */
@@ -110,12 +110,7 @@ export function InfoTile({
         {title}
       </span>
       {badge}
-      {onOpen ? (
-        <ChevronRightIcon
-          size={11}
-          className="shrink-0 text-ink-faint opacity-0 transition-[opacity,transform] group-hover:translate-x-0.5 group-hover:opacity-100"
-        />
-      ) : null}
+      {onOpen ? <CardOpenChevron /> : null}
     </div>
   );
 
@@ -179,24 +174,7 @@ export function InfoTile({
     </>
   );
 
-  const wash = compact ? null : (
-    <>
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-0"
-        style={{
-          backgroundImage: `linear-gradient(180deg, color-mix(in srgb, ${color} 6%, transparent), transparent 60%)`,
-        }}
-      />
-      <span
-        aria-hidden
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[2px]"
-        style={{
-          background: `linear-gradient(90deg, transparent, color-mix(in srgb, ${color} 40%, transparent) 30%, color-mix(in srgb, ${color} 40%, transparent) 70%, transparent)`,
-        }}
-      />
-    </>
-  );
+  const wash = compact ? null : <DomainWash color={color} />;
 
   const shell = compact
     ? "relative flex w-full flex-col overflow-hidden rounded-card border border-hairline-soft bg-surface-raised px-3 py-2.5 text-left"
