@@ -8,6 +8,7 @@ import { BatteryIcon, ChevronRightIcon, DeviceIcon, HeadphonesIcon, UsbIcon } fr
 import { EmptyState } from "../EmptyArt";
 import { PageScrollShell } from "../PageScrollShell";
 import { MeterBar } from "../charts/MeterBar";
+import { domainChipStyle } from "../domainChip";
 import { MiniGauge } from "../stats/MiniGauge";
 import { useDialogA11y } from "../../lib/dialogA11y";
 import { EP_COLOR, EpRibbon } from "./EpRibbon";
@@ -202,11 +203,7 @@ function DeviceCard({ entry, onOpen }: { entry: DeviceEntry; onOpen: () => void 
       <div className="flex w-full items-center gap-2">
         <span
           className="grid size-[24px] shrink-0 place-items-center rounded-[7px]"
-          style={{
-            background: `color-mix(in srgb, ${EP_COLOR} 15%, transparent)`,
-            color: EP_COLOR,
-            boxShadow: `0 0 10px color-mix(in srgb, ${EP_COLOR} 20%, transparent)`,
-          }}
+          style={domainChipStyle(EP_COLOR)}
           aria-hidden
         >
           {v.icon}
@@ -393,10 +390,7 @@ function DeviceDetailModal({ entry, onClose }: { entry: DeviceEntry; onClose: ()
         <div className="flex items-center gap-2 px-4 pt-3.5 pb-2.5">
           <span
             className="grid size-[26px] shrink-0 place-items-center rounded-[8px]"
-            style={{
-              background: `color-mix(in srgb, ${EP_COLOR} 15%, transparent)`,
-              color: EP_COLOR,
-            }}
+            style={domainChipStyle(EP_COLOR, { glow: false })}
             aria-hidden
           >
             {v.icon}

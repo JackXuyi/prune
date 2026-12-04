@@ -11,6 +11,7 @@ import { useVolumeInfo } from "../lib/useVolumeInfo";
 import { AreaChart } from "./charts/AreaChart";
 import { CountUp } from "./charts/CountUp";
 import { DotMatrix } from "./charts/DotMatrix";
+import { portDotsFromEntries } from "./ports/portDots";
 import { MeterBar } from "./charts/MeterBar";
 import { RingGauge, type RingSegment } from "./charts/RingGauge";
 import {
@@ -125,13 +126,10 @@ export function StatsBoard({
   const cpuHistory = snapshot?.cpu?.history ?? [];
 
   const portEntries = ports?.entries ?? [];
-  const portDots = portEntries.map((e) => ({
-    tone: (e.exposure === "any" ? "warn" : e.watched ? "accent" : "neutral") as
-      | "warn"
-      | "accent"
-      | "neutral",
-    title: `:${e.port} ${e.proto}${e.listeners[0]?.comm ? ` · ${e.listeners[0].comm}` : ""}`,
-  }));
+  const portDots = portDotsFromEntries(
+    portEntries,
+    (e) => `:${e.port} ${e.proto}${e.listeners[0]?.comm ? ` · ${e.listeners[0].comm}` : ""}`,
+  );
   const conflicts = portConflicts(portEntries).length;
   const exposedCount = ports ? portEntries.filter((e) => e.exposure === "any").length : null;
 

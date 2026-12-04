@@ -6,6 +6,7 @@ import { useI18n } from "../../i18n/store";
 import { isTauri, pubIpGet } from "../../lib/ipc";
 import { useNetTotalStore, TRAFFIC_DAYS } from "../../stores/netTotalStore";
 import { formatSpeed, splitIfaces } from "../../types/net";
+import { domainChipStyle } from "../domainChip";
 import { ActivityIcon, DownloadIcon, UploadIcon } from "../icons";
 import { Badge } from "../primitives";
 import { Alert } from "../ui/alert";
@@ -182,10 +183,7 @@ function AggTile({
       <div className="flex items-center gap-1.5">
         <span
           className="grid size-5 shrink-0 place-items-center rounded-[6px]"
-          style={{
-            background: `color-mix(in srgb, ${color} 14%, transparent)`,
-            color,
-          }}
+          style={domainChipStyle(color, { mix: 14, glow: false })}
           aria-hidden
         >
           {icon}

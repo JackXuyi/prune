@@ -1,5 +1,7 @@
 import type { ReactNode } from "react";
 
+import { domainChipStyle } from "./domainChip";
+
 /**
  * 状态带基元（eul 形态）：一段圆角长条内多段 hairline 分隔，
  * 每段 = 图标位 + mono 读数，零文字标题——首页 StatusRibbon 与应用页
@@ -73,11 +75,7 @@ export function RibbonChip({
   return (
     <span
       className="grid size-[26px] shrink-0 place-items-center rounded-[8px]"
-      style={{
-        background: `color-mix(in srgb, ${color} 14%, transparent)`,
-        color,
-        boxShadow: glow ? `0 0 10px color-mix(in srgb, ${color} 18%, transparent)` : undefined,
-      }}
+      style={domainChipStyle(color, { mix: 14, glow: glow ? 18 : false })}
       aria-hidden
     >
       {icon}

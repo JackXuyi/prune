@@ -2,7 +2,10 @@ import { useI18n } from "../../i18n/store";
 import { formatBytes, formatPercent, formatRelative } from "../../lib/format";
 import type { MemSnapshot } from "../../types/mem";
 import { DomainHeroShell } from "../DomainHeroShell";
+import { HeroLeadStat } from "../HeroLeadStat";
 import { LegendDot, LegendRow } from "../LegendRow";
+import { HATCH_FILL } from "../charts/hatch";
+import { StackBar } from "../charts/StackBar";
 import { RingGauge } from "../charts/RingGauge";
 
 /**
@@ -27,62 +30,78 @@ export function MemHero({ snapshot }: { snapshot: MemSnapshot }) {
   // 缓存·可回收：推导值。推导不出（无 used 口径 / 结果非正）→ null，段与图例一起隐藏
   const cached =
     used != null && physicalTotal > 0 ? Math.max(0, physicalTotal - used - freeBytes) : null;
-  const cachedRatio = cached != null && cached > 1024 && physicalTotal > 0 ? cached / physicalTotal : null;
-  const freeRatio = physicalTotal > 0 ? Math.min(1, freeBytes / physicalTotal) : null;
+  const showCached = cached != null && cached > 1024 && physicalTotal > 0;
 
-  const hatch =
-    "repeating-linear-gradient(45deg, var(--color-hatch) 0 3px, transparent 3px 6px)";
+  const usedFill =
+    "linear-gradient(90deg, color-mix(in srgb, var(--color-info) 92%, transparent), color-mix(in srgb, var(--color-info) 62%, transparent))";
+  const freeFill =
+    "linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 30%, transparent), color-mix(in srgb, var(--color-accent) 12%, transparent))";
 
   return (
     <DomainHeroShell domainColor="var(--color-info)" title={t("memory.hero.usedTip")}>
       <div className="min-w-0 flex-1">
-        {/* 主读数行：只有一个大数字，其余进图例与状态带 */}
-        <div className="flex items-baseline gap-2.5">
-          <span className="font-mono text-[25px] leading-none font-semibold tabular-nums text-ink">
-            {used != null ? formatBytes(used) : "—"}
-          </span>
-          {usedRatio != null ? (
-            <span className="font-mono text-[12px] font-semibold tabular-nums text-info">
-              {formatPercent(usedRatio)}
-            </span>
-          ) : null}
-          <span className="min-w-0 truncate text-[10px] text-ink-faint">
-            {used != null && physicalTotal > 0
-              ? t("memory.hero.deepAgo", {
-                  when: formatRelative(snapshot.deepUpdatedAt, locale),
-                })
-              : t("memory.ribbon.usedUnknown")}
-          </span>
-        </div>
+        <HeroLeadStat
+          value={used != null ? formatBytes(used) : "—"}
+          meta={
+            <>
+              {usedRatio != null ? (
+                <span className="font-mono text-[12px] font-semibold tabular-nums text-info">
+                  {formatPercent(usedRatio)}
+                </span>
+              ) : null}
+              <span className="min-w-0 truncate text-[10px] text-ink-faint">
+                {used != null && physicalTotal > 0
+                  ? t("memory.hero.deepAgo", {
+                      when: formatRelative(snapshot.deepUpdatedAt, locale),
+                    })
+                  : t("memory.ribbon.usedUnknown")}
+              </span>
+            </>
+          }
+        />
 
-        {/* 构成堆叠条：已用（info 实色）/ 缓存·可回收（斜纹）/ 可用（accent 淡色） */}
-        <div className="mt-2.5 flex h-[11px] gap-[2px] overflow-hidden rounded-[6px] bg-chip">
-          {usedRatio != null && usedRatio > 0 ? (
-            <i
-              className="block h-full"
-              style={{
-                width: `${usedRatio * 100}%`,
-                background:
-                  "linear-gradient(90deg, color-mix(in srgb, var(--color-info) 92%, transparent), color-mix(in srgb, var(--color-info) 62%, transparent))",
-              }}
-            />
-          ) : null}
-          {cachedRatio != null ? (
-            <i className="block h-full" style={{ width: `${cachedRatio * 100}%`, background: hatch }} />
-          ) : null}
-          {freeRatio != null && freeRatio > 0 ? (
-            <i
-              className="block h-full"
-              style={{
-                width: `${freeRatio * 100}%`,
-                background:
-                  "linear-gradient(90deg, color-mix(in srgb, var(--color-accent) 30%, transparent), color-mix(in srgb, var(--color-accent) 12%, transparent))",
-              }}
-            />
-          ) : null}
-        </div>
+        {/* 构成堆叠条：已用（info）/ 缓存·可回收（斜纹）/ 可用（accent 淡色） */}
+        {physicalTotal > 0 ? (
+          <StackBar
+            className="mt-2.5"
+            height={11}
+            total={physicalTotal}
+            ariaLabel={t("memory.hero.usedTip")}
+            segments={[
+              ...(used != null && used > 0
+                ? [
+                    {
+                      key: "used",
+                      label: t("memory.stat.used"),
+                      value: used,
+                      fill: usedFill,
+                    },
+                  ]
+                : []),
+              ...(showCached && cached != null
+                ? [
+                    {
+                      key: "cached",
+                      label: t("memory.hero.cached"),
+                      value: cached,
+                      muted: true,
+                    },
+                  ]
+                : []),
+              ...(freeBytes > 0
+                ? [
+                    {
+                      key: "free",
+                      label: t("memory.stat.available"),
+                      value: freeBytes,
+                      fill: freeFill,
+                    },
+                  ]
+                : []),
+            ]}
+          />
+        ) : null}
 
-        {/* 图例：色块 + 值；压缩只在有口径时出现且注明「已含在已用内」 */}
         <LegendRow>
           {used != null ? (
             <LegendDot
@@ -100,9 +119,9 @@ export function MemHero({ snapshot }: { snapshot: MemSnapshot }) {
               tip={t("memory.hero.compressedTip")}
             />
           ) : null}
-          {cached != null && cachedRatio != null ? (
+          {showCached && cached != null ? (
             <LegendDot
-              swatch={hatch}
+              swatch={HATCH_FILL}
               label={t("memory.hero.cached")}
               value={formatBytes(cached)}
               tip={t("memory.hero.cachedTip")}
@@ -117,7 +136,6 @@ export function MemHero({ snapshot }: { snapshot: MemSnapshot }) {
         </LegendRow>
       </div>
 
-      {/* 压力环：kernel 1/4 → 环心 25；occupancy → 环心占用率 */}
       {pressure ? <PressureRing pressure={pressure} /> : null}
     </DomainHeroShell>
   );

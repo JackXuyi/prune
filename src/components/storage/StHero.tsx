@@ -2,8 +2,10 @@ import { useI18n } from "../../i18n/store";
 import { formatBytes, formatRelative } from "../../lib/format";
 import type { Totals } from "../../types/disk";
 import { DomainHeroShell } from "../DomainHeroShell";
+import { HeroLeadStat } from "../HeroLeadStat";
 import { HeroMetaPanel } from "../HeroMetaPanel";
 import { LegendDot, LegendRow } from "../LegendRow";
+import { HATCH_FILL } from "../charts/hatch";
 import { StackBar } from "../charts/StackBar";
 
 /**
@@ -32,8 +34,6 @@ export function StHero({
   onRescan: () => void;
 }) {
   const { t, locale } = useI18n();
-  const hatch =
-    "repeating-linear-gradient(45deg, var(--color-hatch) 0 2px, transparent 2px 4px)";
 
   return (
     <DomainHeroShell
@@ -42,15 +42,11 @@ export function StHero({
       title={t("disk.hero.tip")}
     >
       <div className="min-w-0 flex-1">
-        {/* 主读数行：只有一个大数字 */}
-        <div className="flex items-baseline gap-2.5">
-          <span className="font-mono text-[25px] leading-none font-semibold tabular-nums text-accent">
-            {formatBytes(totals.reclaimable)}
-          </span>
-          <span className="min-w-0 truncate text-[10px] text-ink-faint">
-            {t("disk.hero.lead")}
-          </span>
-        </div>
+        <HeroLeadStat
+          value={formatBytes(totals.reclaimable)}
+          valueClassName="text-accent"
+          meta={<span className="min-w-0 truncate text-[10px] text-ink-faint">{t("disk.hero.lead")}</span>}
+        />
 
         {/* 构成堆叠条：L1 accent / L2 info / L3 warn / L4 muted 斜纹 */}
         <StackBar
@@ -76,7 +72,7 @@ export function StHero({
           <LegendDot swatch="var(--color-info)" label={`L2 ${t("disk.level.l2")}`} value={formatBytes(totals.l2)} tip={t("disk.tier.l2Hint")} />
           <LegendDot swatch="var(--color-warn)" label={`L3 ${t("disk.level.l3")}`} value={formatBytes(totals.l3)} tip={t("disk.tier.l3Hint")} />
           {totals.l4 > 0 ? (
-            <LegendDot swatch={hatch} label={`L4 ${t("disk.level.l4")}`} value={formatBytes(totals.l4)} tip={t("disk.hero.l4Tip")} />
+            <LegendDot swatch={HATCH_FILL} label={`L4 ${t("disk.level.l4")}`} value={formatBytes(totals.l4)} tip={t("disk.hero.l4Tip")} />
           ) : null}
         </LegendRow>
       </div>

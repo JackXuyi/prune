@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 
+import { CalloutBar } from "./CalloutBar";
 import { EmptyState } from "./EmptyArt";
 import { LanDeviceCard, LanDeviceDetailModal } from "./LanDeviceCard";
 import { AccentChip, AccentChipGroup } from "./SegmentedControl";
@@ -152,12 +153,9 @@ export function LanBoard({
         </Alert>
       ) : null}
       {snapshot.notes.map((n) => (
-        <p
-          key={n}
-          className="rounded-[10px] bg-warn/[0.07] px-3 py-[7px] text-[10.5px] leading-relaxed text-warn"
-        >
+        <CalloutBar key={n} tone="warn">
           {n}
-        </p>
+        </CalloutBar>
       ))}
 
       {devices.length === 0 ? (
@@ -182,9 +180,7 @@ export function LanBoard({
           ) : null}
 
           {randomMacCount > 0 ? (
-            <p className="rounded-[10px] bg-chip px-3 py-[7px] text-[10.5px] leading-relaxed text-ink-dim">
-              {t("lan.randomMacNote", { n: randomMacCount })}
-            </p>
+            <CalloutBar tone="chip">{t("lan.randomMacNote", { n: randomMacCount })}</CalloutBar>
           ) : null}
 
           {/* 工具行：筛选 chips（只属于卡片网格——拓扑模式下隐藏，避免「点了没反应」）

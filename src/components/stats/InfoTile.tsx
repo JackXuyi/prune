@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
 
 import type { Tone } from "../../lib/statsReadout";
+import { domainChipStyle } from "../domainChip";
 import { ChevronRightIcon } from "../icons";
 import { MiniGauge } from "./MiniGauge";
 
@@ -70,11 +71,7 @@ export function InfoTile({
       ) : (
         <span
           className="grid size-[24px] shrink-0 place-items-center rounded-[7px]"
-          style={{
-            background: `color-mix(in srgb, ${color} 15%, transparent)`,
-            color,
-            boxShadow: `0 0 10px color-mix(in srgb, ${color} 20%, transparent)`,
-          }}
+          style={domainChipStyle(color)}
           aria-hidden
         >
           {icon}

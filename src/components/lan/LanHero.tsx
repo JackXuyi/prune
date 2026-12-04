@@ -2,6 +2,7 @@ import { useI18n } from "../../i18n/store";
 import { formatClock } from "../../lib/format";
 import { kindLabel, type LanSnapshot } from "../../types/lan";
 import { DomainHeroShell } from "../DomainHeroShell";
+import { HeroLeadStat } from "../HeroLeadStat";
 import { HeroMetaPanel, HeroMetaRow } from "../HeroMetaPanel";
 import { LegendDot, LegendRow } from "../LegendRow";
 import { DotMatrix } from "../charts/DotMatrix";
@@ -54,17 +55,17 @@ export function LanHero({
   return (
     <DomainHeroShell domainColor={domainColor} height={128} title={t("lan.hero.tip")}>
       <div className="min-w-0 flex-1">
-        <div className="flex items-baseline gap-2.5">
-          <span className="font-mono text-[25px] leading-none font-semibold tabular-nums text-ink">
-            {online}
-          </span>
-          <span className="min-w-0 truncate text-[10px] text-ink-faint">
-            {t("lan.hero.leadNote", {
-              iface: snapshot.iface ?? "—",
-              cidr: snapshot.cidr ?? "—",
-            })}
-          </span>
-        </div>
+        <HeroLeadStat
+          value={online}
+          meta={
+            <span className="min-w-0 truncate text-[10px] text-ink-faint">
+              {t("lan.hero.leadNote", {
+                iface: snapshot.iface ?? "—",
+                cidr: snapshot.cidr ?? "—",
+              })}
+            </span>
+          }
+        />
         <DotMatrix
           className="mt-2.5"
           dot={7}

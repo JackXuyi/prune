@@ -2,6 +2,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 
 import { ChevronRightIcon } from "./icons";
 import { Btn } from "./primitives";
+import { CalloutBar } from "./CalloutBar";
 import { EmptyState } from "./EmptyArt";
 import { PageScrollShell } from "./PageScrollShell";
 import { Alert } from "./ui/alert";
@@ -184,29 +185,30 @@ export function PortBoard({
 
           {/* 覆盖面受限必须说出来：非 root 的 lsof 对别的用户的进程静默跳过 */}
           {snapshot.coverage.note ? (
-            <p className="shrink-0 rounded-[10px] bg-warn/[0.07] px-3 py-[7px] text-[10.5px] leading-relaxed text-warn">
+            <CalloutBar tone="warn" className="shrink-0">
               {snapshot.coverage.note}
-            </p>
+            </CalloutBar>
           ) : null}
           {invisible > 0 ? (
-            <p className="shrink-0 rounded-[10px] bg-warn/[0.07] px-3 py-[7px] text-[10.5px] leading-relaxed text-warn">
+            <CalloutBar tone="warn" className="shrink-0">
               {t("ports.invisibleLead", {
                 total: snapshot.coverage.listenTotal,
                 invisible,
               })}{" "}
               <code className="font-mono text-[10px]">sudo lsof -nP -iTCP -sTCP:LISTEN</code>
               {t("ports.invisibleTail")}
-            </p>
+            </CalloutBar>
           ) : null}
           {configuredIdle.length > 0 ? (
-            <p
-              className="shrink-0 rounded-[10px] bg-accent/[0.07] px-3 py-[7px] text-[10.5px] leading-relaxed text-ink-dim"
+            <CalloutBar
+              tone="accent"
+              className="shrink-0"
               aria-label={t("ports.configIdleAria", { n: configuredIdle.length })}
             >
               {t("ports.configIdle", {
                 ports: configuredIdle.map((p) => `:${p}`).join(" "),
               })}
-            </p>
+            </CalloutBar>
           ) : null}
           {idleEvidence.length > 0 ? (
             <div
@@ -260,7 +262,7 @@ export function PortBoard({
           ) : null}
           {/* TIME_WAIT：会占端口但没有任何进程持有——不渲染成「被占用」，也不给结束入口 */}
           {snapshot.timeWait ? (
-            <p className="shrink-0 rounded-[10px] bg-chip px-3 py-[7px] text-[10.5px] leading-relaxed text-ink-dim">
+            <CalloutBar tone="chip" className="shrink-0">
               {t("ports.timeWait", {
                 n: snapshot.timeWait,
                 ports:
@@ -272,7 +274,7 @@ export function PortBoard({
                       })
                     : "",
               })}
-            </p>
+            </CalloutBar>
           ) : null}
 
           {filtered.length === 0 ? (
