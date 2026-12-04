@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 
 import { EmptyState } from "./EmptyArt";
 import { LanDeviceCard, LanDeviceDetailModal } from "./LanDeviceCard";
+import { AccentChip, AccentChipGroup } from "./SegmentedControl";
 import { LanHero } from "./lan/LanHero";
 import { LanRibbon } from "./lan/LanRibbon";
 import { LanTopology } from "./LanTopology";
@@ -190,8 +191,8 @@ export function LanBoard({
               + 卡片/拓扑 视图切换 */}
           <div className="flex items-center justify-between gap-3">
             {view === "cards" ? (
-              <div className="flex items-center gap-1" role="tablist" aria-label={t("lan.filter.aria")}>
-                <FilterChip
+              <AccentChipGroup ariaLabel={t("lan.filter.aria")}>
+                <AccentChip
                   active={filter === "all"}
                   onClick={() => setFilter("all")}
                   label={t("lan.filter.all")}
@@ -199,43 +200,43 @@ export function LanBoard({
                 />
                 {/* 新面孔 chip：0 台时隐藏（自愈 effect 已保证 filter 不会停在空筛上） */}
                 {newCount > 0 ? (
-                  <FilterChip
+                  <AccentChip
                     active={filter === "new"}
                     onClick={() => setFilter("new")}
                     label={t("lan.filter.new")}
                     count={newCount}
                   />
                 ) : null}
-                <FilterChip
+                <AccentChip
                   active={filter === "online"}
                   onClick={() => setFilter("online")}
                   label={t("lan.filter.online")}
                   count={onlineCount}
                 />
-                <FilterChip
+                <AccentChip
                   active={filter === "inbound"}
                   onClick={() => setFilter("inbound")}
                   label={t("lan.filter.inbound")}
                   count={inboundCount}
                   dim={inboundCount === 0}
                 />
-              </div>
+              </AccentChipGroup>
             ) : (
               <span />
             )}
             {showTopoToggle ? (
-              <div className="flex shrink-0 items-center gap-1" role="tablist" aria-label={t("lan.topo.view")}>
-                <ViewChip
+              <AccentChipGroup ariaLabel={t("lan.topo.view")}>
+                <AccentChip
                   active={view === "cards"}
                   onClick={() => setView("cards")}
                   label={t("lan.topo.cards")}
                 />
-                <ViewChip
+                <AccentChip
                   active={view === "topo"}
                   onClick={() => setView("topo")}
                   label={t("lan.topo.view")}
                 />
-              </div>
+              </AccentChipGroup>
             ) : null}
           </div>
 
@@ -345,65 +346,6 @@ export function LanBoard({
         />
       ) : null}
     </div>
-  );
-}
-
-/** 视图二态切换 chip（M20 spec §1.2）：与 FilterChip 同视觉语言，无计数 */
-function ViewChip({
-  active,
-  label,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`rounded-full px-2.5 py-1 text-[10.5px] transition-colors ${
-        active
-          ? "bg-accent/[0.14] font-medium text-accent"
-          : "text-ink-faint hover:bg-chip hover:text-ink-dim"
-      }`}
-    >
-      {label}
-    </button>
-  );
-}
-
-function FilterChip({
-  active,
-  label,
-  count,
-  dim = false,
-  onClick,
-}: {
-  active: boolean;
-  label: string;
-  count: number;
-  dim?: boolean;
-  onClick: () => void;
-}) {
-  return (
-    <button
-      type="button"
-      role="tab"
-      aria-selected={active}
-      onClick={onClick}
-      className={`rounded-full px-2.5 py-1 text-[10.5px] transition-colors ${
-        active
-          ? "bg-accent/[0.14] font-medium text-accent"
-          : dim
-            ? "text-ink-faint/60 hover:text-ink-dim"
-            : "text-ink-faint hover:bg-chip hover:text-ink-dim"
-      }`}
-    >
-      {label} <span className="tabular-nums">{count}</span>
-    </button>
   );
 }
 

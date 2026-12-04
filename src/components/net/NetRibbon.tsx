@@ -1,9 +1,10 @@
 import { useMemo } from "react";
 
 import { formatBytes } from "../../lib/format";
+import { splitSpeed } from "../../lib/statsReadout";
 import { useI18n } from "../../i18n/store";
 import { useNetTotalStore } from "../../stores/netTotalStore";
-import { formatSpeed, splitIfaces, type NetTotalStatus } from "../../types/net";
+import { splitIfaces, type NetTotalStatus } from "../../types/net";
 import { DownloadIcon, RouterIcon, UploadIcon } from "../icons";
 import { RibbonChip, RibbonSeg, RibbonShell, RibbonValue } from "../Ribbon";
 
@@ -38,7 +39,7 @@ export function NetRibbon() {
       >
         <RibbonChip color="var(--color-domain-net)" icon={<DownloadIcon size={13} />} />
         {ready ? (
-          <RibbonValue {...splitSpeedParts(sample!.downBps)} />
+          <RibbonValue {...splitSpeed(sample!.downBps)} />
         ) : (
           <RibbonValue value={dash} />
         )}
@@ -49,7 +50,7 @@ export function NetRibbon() {
       >
         <RibbonChip color="var(--color-domain-net-up)" icon={<UploadIcon size={13} />} />
         {ready ? (
-          <RibbonValue {...splitSpeedParts(sample!.upBps)} />
+          <RibbonValue {...splitSpeed(sample!.upBps)} />
         ) : (
           <RibbonValue value={dash} />
         )}
@@ -74,11 +75,4 @@ export function NetRibbon() {
       </RibbonSeg>
     </RibbonShell>
   );
-}
-
-function splitSpeedParts(bps: number): { value: string; unit: string } {
-  const full = formatSpeed(bps);
-  const m = full.match(/^([\d.]+)\s*(.*)$/);
-  if (!m) return { value: full, unit: "" };
-  return { value: m[1], unit: m[2] };
 }

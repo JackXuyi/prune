@@ -4,6 +4,7 @@ import type { LanSnapshot } from "../../types/lan";
 import { BatteryIcon, CheckIcon, DeviceIcon, DiskIcon, DownloadIcon, GlobeIcon, UploadIcon, WarnTriangleIcon } from "../icons";
 import { RibbonChip, RibbonSeg, RibbonShell, RibbonValue } from "../Ribbon";
 import { MiniGauge } from "../stats/MiniGauge";
+import { smartWorstStatus } from "./smartWorst";
 import { formatDiskRate, type DiskTelemetry } from "./useDiskTelemetry";
 
 /** 电量段输入：最低设备的电量（battery / accessories 由调用方合并后取最低） */
@@ -42,13 +43,7 @@ export function DeviceRibbon({
   const writeSum = disk.io?.disks.reduce((acc, d) => acc + d.writeKbPerSec, 0) ?? null;
 
   // SMART 三态灯：failing > unsupported > verified（取最差，诚实优先）
-  const smartWorst: DiskTelemetry["smart"][number]["status"] | null = disk.smart.some((s) => s.status === "failing")
-    ? "failing"
-    : disk.smart.some((s) => s.status === "unsupported")
-      ? "unsupported"
-      : disk.smart.length > 0
-        ? "verified"
-        : null;
+  const smartWorst = smartWorstStatus(disk.smart);
 
   const online = snapshot?.devices.filter((d) => d.online).length ?? null;
   const exposed = snapshot?.exposedPorts.length ?? null;

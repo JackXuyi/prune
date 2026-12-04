@@ -3,6 +3,7 @@ import type { PowerSource } from "../../types/hardware";
 import { BatteryIcon, DiskIcon } from "../icons";
 import { MeterBar } from "../charts/MeterBar";
 import { InfoTile } from "../stats/InfoTile";
+import { smartWorstStatus, type SmartStatus } from "./smartWorst";
 import { formatDiskRate, type DiskTelemetry } from "./useDiskTelemetry";
 import type { PowerLowest } from "./DeviceRibbon";
 import { lowestPowerSource } from "./DeviceRibbon";
@@ -37,14 +38,7 @@ export function DeviceTiles({
 
   if (!hasPower && !hasDisk) return null;
 
-  // SMART 最差态（failing > unsupported > verified）
-  const smartWorst: "verified" | "failing" | "unsupported" | null = disk.smart.some((s) => s.status === "failing")
-    ? "failing"
-    : disk.smart.some((s) => s.status === "unsupported")
-      ? "unsupported"
-      : disk.smart.length > 0
-        ? "verified"
-        : null;
+  const smartWorst = smartWorstStatus(disk.smart);
 
   return (
     <div className="grid shrink-0 grid-cols-1 gap-2.5 board-sm:grid-cols-2">
@@ -140,7 +134,7 @@ function DiskTile({
   readSum: number | null;
   writeSum: number | null;
   disk: DiskTelemetry;
-  smartWorst: "verified" | "failing" | "unsupported" | null;
+  smartWorst: SmartStatus | null;
 }) {
   const { t } = useI18n();
 

@@ -12,7 +12,7 @@ import {
   netSpeedOfPids,
 } from "../../types/net";
 import { MeterBar } from "../charts/MeterBar";
-import { SectionHead } from "./bits";
+import { NetSectionHead } from "./bits";
 
 /**
  * 监测页图表件：近 7 天柱、网卡列表（物理 + 折叠虚拟口）、按应用排名。
@@ -293,7 +293,7 @@ export function AppRanking({
 
   return (
     <section className="mt-4">
-      <SectionHead title={t("net.apps.title")} hint={t("net.apps.hint")} />
+      <NetSectionHead title={t("net.apps.title")} hint={t("net.apps.hint")} />
       {degraded ? (
         <p className="mt-2 text-[11px] text-ink-faint">{degraded}</p>
       ) : rows.length === 0 ? (

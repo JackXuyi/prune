@@ -1,4 +1,5 @@
 import { useI18n } from "../../i18n/store";
+import { splitSpeed } from "../../lib/statsReadout";
 import { formatSpeed, type NetTotalStatus } from "../../types/net";
 import { AreaChart } from "../charts/AreaChart";
 import { DownloadIcon, UploadIcon } from "../icons";
@@ -124,17 +125,4 @@ function DirectionCard({
       </div>
     </div>
   );
-}
-
-/** 速率拆「数值 + 单位」；warmup/unavailable 路径不调用本函数写 0 */
-function splitSpeed(bps: number): { value: string; unit: string } {
-  if (!Number.isFinite(bps) || bps < 1) return { value: "0", unit: "B/s" };
-  const units = ["B/s", "KB/s", "MB/s", "GB/s"];
-  let v = bps;
-  let i = 0;
-  while (v >= 1024 && i < units.length - 1) {
-    v /= 1024;
-    i += 1;
-  }
-  return { value: v >= 100 ? String(Math.round(v)) : v.toFixed(1), unit: units[i] };
 }

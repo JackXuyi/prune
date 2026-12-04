@@ -2,6 +2,7 @@ import { useState } from "react";
 
 import { useI18n } from "../i18n/store";
 import { PageScrollShell } from "./PageScrollShell";
+import { SegmentedControl } from "./SegmentedControl";
 import { MonitorPage } from "./net/MonitorPage";
 import { TestPage } from "./net/TestPage";
 
@@ -29,52 +30,18 @@ export function NetBoard({ onOpenResources }: { onOpenResources: () => void }) {
         >
           {page === "monitor" ? t("net.subMonitor") : t("net.subTest")}
         </p>
-        <Segmented page={page} onChange={setPage} />
+        <SegmentedControl
+          value={page}
+          onChange={setPage}
+          ariaLabel={t("net.subpage.aria")}
+          items={[
+            { key: "monitor", label: t("net.subpage.monitor") },
+            { key: "test", label: t("net.subpage.test") },
+          ]}
+        />
       </div>
 
       {page === "monitor" ? <MonitorPage onOpenResources={onOpenResources} /> : <TestPage />}
     </PageScrollShell>
-  );
-}
-
-/** 网络 tab 的二级页切换（监测 = 被动实时读数；测试 = 手动发起） */
-function Segmented({
-  page,
-  onChange,
-}: {
-  page: NetSubPage;
-  onChange: (p: NetSubPage) => void;
-}) {
-  const { t } = useI18n();
-  const items: { key: NetSubPage; label: string }[] = [
-    { key: "monitor", label: t("net.subpage.monitor") },
-    { key: "test", label: t("net.subpage.test") },
-  ];
-  return (
-    <div
-      className="flex shrink-0 rounded-full bg-chip p-0.5"
-      role="tablist"
-      aria-label={t("net.subpage.aria")}
-    >
-      {items.map((it) => {
-        const active = page === it.key;
-        return (
-          <button
-            key={it.key}
-            type="button"
-            role="tab"
-            aria-selected={active}
-            onClick={() => onChange(it.key)}
-            className={`rounded-full px-3 py-1 text-[11px] transition-colors ${
-              active
-                ? "bg-chip-hover font-medium text-ink"
-                : "text-ink-faint hover:text-ink-dim"
-            }`}
-          >
-            {it.label}
-          </button>
-        );
-      })}
-    </div>
   );
 }

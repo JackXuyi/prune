@@ -2,12 +2,14 @@ import type { ReactNode } from "react";
 
 /**
  * 网络页小件（监测 / 测试两个二级页共用）：
- * SectionHead（区块标题行）、GhostButton（描边小按钮）、rpmTone、GIGABIT_BPS。
- * 从 NetBoard 抽出来：测试页与监测页都要用，不再各写一份。
+ * NetSectionHead、GhostButton、rpmTone、GIGABIT_BPS、splitMbps。
+ *
+ * GhostButton ≠ primitives.Btn：更密（10.5px / 无 chip 底）、带 go|stop|primary
+ * 描边语义色，专供网络测试区 CTA；全局操作仍用 Btn。
  */
 
-/** 区块标题行：11px 标题 + 右侧一行口径 */
-export function SectionHead({ title, hint }: { title: string; hint: string }) {
+/** 区块标题行：11px 标题 + 右侧一行口径（勿与 settings/SectionHead 混淆） */
+export function NetSectionHead({ title, hint }: { title: string; hint: string }) {
   return (
     <div className="flex items-baseline justify-between">
       <span className="text-[11px] font-medium tracking-wide text-ink-dim">{title}</span>
