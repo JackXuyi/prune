@@ -3,6 +3,7 @@ name: prune-ci
 displayName: Prune 构建校验
 
 # 触发：MR/PR 校验 + 主干推送 + 打 tag
+# 覆盖：版本一致 + 文档诚信 + 前端构建 + prune-core/cli（fmt / clippy / test）
 triggers:
   push:
     branches:
@@ -18,14 +19,14 @@ triggers:
 
 stages:
   - name: verify
-    displayName: 版本与前端校验
+    displayName: 前端与 Rust 门禁
     strategy: naturally
     trigger: auto
     executor: [] # 公用构建机（Linux）；接入自托管 mac/win 构建机后可在此指定资源池
     steps:
       - step: build@nodejs
         name: verify_frontend
-        displayName: 版本一致性 + 前端构建
+        displayName: 版本一致性 + 文档诚信 + 前端构建
         nodeVersion: '22'
         commands:
           - set -e
@@ -44,8 +45,29 @@ stages:
               exit 1
             fi
             echo "✅ 版本号一致：$V_PKG"
+          - node scripts/check-docs-honesty.mjs
           # tsc 类型检查 + vite 前端构建（tauri 打包前的必经步骤）
           - pnpm build
+
+      - step: build@nodejs
+        name: verify_rust
+        displayName: Rust fmt / clippy / test（prune-core + prune-cli）
+        nodeVersion: '22'
+        commands:
+          - set -e
+          # Gitee 公用机未预装 toolchain：按需 rustup；已有则复用
+          - |
+            if ! command -v rustc >/dev/null 2>&1; then
+              curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+                | sh -s -- -y --default-toolchain stable --profile minimal \
+                  --component rustfmt,clippy
+            fi
+            . "$HOME/.cargo/env"
+            rustup component add rustfmt clippy >/dev/null 2>&1 || true
+            rustc -V && cargo -V
+          - . "$HOME/.cargo/env" && cargo fmt --all -- --check
+          - . "$HOME/.cargo/env" && cargo clippy -p prune-core -p prune-cli --all-targets -- -D warnings
+          - . "$HOME/.cargo/env" && cargo test -p prune-core -p prune-cli --no-fail-fast
 
   # ---------------------------------------------------------------------------
   # 可选：接入 Windows / macOS 自托管构建机后，把下面 stage 的注释打开即可全自动出安装包。

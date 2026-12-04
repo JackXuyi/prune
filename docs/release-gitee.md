@@ -6,7 +6,7 @@
 
 | 层 | 跑在哪 | 职责 | 自动化程度 |
 |---|---|---|---|
-| Gitee Go 流水线 `.workflow/prune-ci.yml` | Gitee 公用构建机（Linux） | 版本号一致性校验 + `tsc` 类型检查 + `vite` 前端构建 | 全自动 |
+| Gitee Go 流水线 `.workflow/prune-ci.yml` | Gitee 公用构建机（Linux） | 版本号一致 + 文档诚信 + 前端构建 + `prune-core`/`prune-cli`（fmt / clippy / test）；GitHub 同源见 `.github/workflows/ci.yml`。`check-windows.sh` 仍本机交叉编译 | 全自动 |
 | `scripts/release.mjs` | 你自己的 macOS / Windows 机器 | `tauri build` 出安装包 → 打 tag 推送 → 创建/更新 Gitee Release 并上传 | 一条命令 |
 
 原因：Tauri 的 `.dmg`/`.app` 必须在 macOS 上构建，`.msi`/`.exe` 必须在 Windows（MSVC）上构建。

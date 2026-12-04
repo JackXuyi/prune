@@ -87,6 +87,7 @@ pnpm tauri build    # package .app / .dmg
 cargo build --release -p prune-cli   # CLI + MCP binary
 cargo test --workspace               # Rust test suite
 pnpm check:docs                      # docs honesty gate (MCP tool reconciliation + public-claim sweep)
+# PR / master CI (GitHub ci.yml · Gitee prune-ci.yml) re-runs: frontend build + core/cli fmt/clippy/test
 ```
 
 Requirements: Node 20+, pnpm 9+, Rust stable, and the Tauri 2 platform prerequisites.

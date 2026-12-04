@@ -75,6 +75,7 @@ pnpm tauri build    # 打包 .app / .dmg
 cargo build --release -p prune-cli   # CLI + MCP 二进制
 cargo test --workspace               # Rust 测试
 pnpm check:docs                      # 文档诚信门禁（MCP 工具对账 + 公开表述 sweep）
+# PR / master CI（GitHub ci.yml · Gitee prune-ci.yml）再跑一遍：前端构建 + core/cli 的 fmt/clippy/test
 ```
 
 依赖：Node 20+、pnpm 9+、Rust stable，以及 Tauri 2 的平台前置条件。
