@@ -1,7 +1,8 @@
 # 组件架构复用治理方案（Component Architecture Refactor）
 
-> 状态：已实施（2026-11-30；tsc / check-design / check-i18n / build 绿；ProjectHealthCard 按 §9 可选砍掉未拆）  
-> 日期：2026-11-30  
+> 状态：已实施（2026-11-30；tsc / check-design / check-i18n / build 绿；ProjectHealthCard 已于 2026-12-04 拆至 `src/components/projectHealth/`）  
+> 日期：2026-11-30（ProjectHealth 追记 2026-12-04）  
+
 > 来源：`component-architecture` + `frontend-design-extractor` 对当前仓的 review；`figma-generate-library` 仅作 Reuse/Wrap/Rebuild 决策透镜（本方案**不**改 Figma）  
 > 关联：`docs/ui-redesign-v4-plan.md`（域色 / Quiet Cockpit）· `design-system/prune/MASTER.md` · `src/components/primitives.tsx`（UI v5 地基）· `src/components/Ribbon.tsx`
 

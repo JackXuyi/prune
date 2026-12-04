@@ -193,56 +193,6 @@ export function CompareBar({
 }
 
 /* ==========================================================================
-   卡片
-   ========================================================================== */
-
-type CardVariant = "base" | "interactive" | "hero" | "insets";
-
-const cardVariant: Record<CardVariant, string> = {
-  base: "rounded-card border-hairline-soft bg-surface-raised",
-  interactive:
-    "rounded-card border-hairline-soft bg-surface-raised transition-[border-color,transform] duration-150 hover:-translate-y-px hover:border-hairline",
-  hero: "rounded-hero border-hairline-soft bg-surface-raised",
-  insets: "rounded-[9px] border-hairline bg-surface-sunk",
-};
-
-/**
- * @deprecated 域页请用 `InfoTile` / `DomainHeroShell` / `PageScrollShell`；
- * 全仓无调用点，保留 class 表仅作 token 参考，勿在新代码引入。
- */
-export function Card({
-  variant = "base",
-  className = "",
-  children,
-  as = "div",
-  onClick,
-  title,
-  "aria-label": ariaLabel,
-}: {
-  variant?: CardVariant;
-  className?: string;
-  children: ReactNode;
-  as?: "div" | "section" | "article";
-  onClick?: () => void;
-  title?: string;
-  "aria-label"?: string;
-}) {
-  const Tag = as;
-  const pad = variant === "hero" ? "px-5 py-[18px]" : variant === "insets" ? "px-3 py-2.5" : "px-4 py-[14px]";
-  const interactive = typeof onClick === "function";
-  return (
-    <Tag
-      title={title}
-      aria-label={ariaLabel}
-      onClick={onClick}
-      className={`border ${cardVariant[interactive && variant === "base" ? "interactive" : variant]} ${pad} ${className}`}
-    >
-      {children}
-    </Tag>
-  );
-}
-
-/* ==========================================================================
    按钮族（spec §3.5）
    ========================================================================== */
 

@@ -10,6 +10,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { listen } from "@tauri-apps/api/event";
 
+import { heroDomainStyle } from "./DomainHeroShell";
 import { Markdown } from "./Markdown";
 import {
   CheckIcon,
@@ -312,11 +313,7 @@ export function UpdateDialog() {
 
         <div
           className={`mx-3.5 mt-3 flex h-[92px] shrink-0 items-center gap-4 rounded-[16px] border px-[22px] ${toneText}`}
-          style={{
-            borderColor: "color-mix(in srgb, currentColor 26%, transparent)",
-            background:
-              "linear-gradient(120deg, color-mix(in srgb, currentColor 8%, transparent), transparent 72%)",
-          }}
+          style={heroDomainStyle("currentColor")}
         >
           {isChecking ? (
             <svg width="56" height="56" viewBox="0 0 56 56" aria-hidden="true" className="shrink-0">
