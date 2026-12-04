@@ -57,6 +57,9 @@ export function TagDot({ tag }: { tag: NonNullable<Readout["tag"]> }) {
 }
 
 /**
+ * @deprecated 总览已改用 `InfoTile`；本组件无调用点。
+ * `Reading` / `TagDot` 仍被面板 StatsRow 使用，勿删本文件。
+ *
  * 统计卡（主窗口 1000）。`min-h-[140px]` 是算出来的：三行卡 + 标题块 + 页脚
  * 合计 574 px，刚好放进 592 px 内容区（算式见方案 §5.1）。
  */

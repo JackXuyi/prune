@@ -16,13 +16,8 @@ export interface TileMain {
 /**
  * InfoTile（eul 式图标优先 · 首页重设计）：总览磁贴统一形态。
  *
- * 三层克制文字（用户定稿）：标题 11px dim（仪表/图标旁）+ 大读数 +
- * 一行口径 10px faint；完整口径仍走 tooltip（少文字原则的兜底层）。
- * 图标位二态：百分比域传 `gaugeRatio` 渲染 MiniGauge，非百分比域
- * 传 plain 图标芯片——「环=占比」语义不被稀释。
- *
- * 外设卡扩展：`badge` 标题旁状态、`mainSlot` 自定义主区（分件电量环）、
- * `footer` 底部分隔口径（顺序在 viz 之后）。
+ * - `default`：总览 / 外设等完整磁贴（洗光、min-h、23px 主读数）
+ * - `compact`：网络监测聚合格等密排（无洗光、14px 主读数）
  */
 export function InfoTile({
   title,
@@ -37,6 +32,7 @@ export function InfoTile({
   sub,
   viz,
   footer,
+  density = "default",
   onOpen,
 }: {
   title: string;
@@ -62,9 +58,12 @@ export function InfoTile({
   viz?: ReactNode;
   /** viz 之后的底栏口径（带顶部分隔线） */
   footer?: ReactNode;
+  /** default = 完整磁贴；compact = 监测页聚合格 */
+  density?: "default" | "compact";
   /** 存在时整卡可点（只导航，不做任何清理动作——红线不变） */
   onOpen?: () => void;
 }) {
+  const compact = density === "compact";
   const toneText =
     main?.tone === "danger"
       ? "text-danger"
@@ -76,20 +75,38 @@ export function InfoTile({
             ? "text-accent"
             : "text-ink";
 
+  const chip = gaugeRatio != null ? (
+    <MiniGauge
+      ratio={gaugeRatio}
+      color={color}
+      size={compact ? 20 : 24}
+      stroke={compact ? 2 : 2.4}
+      icon={icon}
+    />
+  ) : (
+    <span
+      className={
+        compact
+          ? "grid size-5 shrink-0 place-items-center rounded-[6px]"
+          : "grid size-[24px] shrink-0 place-items-center rounded-[7px]"
+      }
+      style={domainChipStyle(color, compact ? { mix: 14, glow: false } : undefined)}
+      aria-hidden
+    >
+      {icon}
+    </span>
+  );
+
   const head = (
-    <div className="relative flex w-full items-center">
-      {gaugeRatio != null ? (
-        <MiniGauge ratio={gaugeRatio} color={color} size={24} stroke={2.4} icon={icon} />
-      ) : (
-        <span
-          className="grid size-[24px] shrink-0 place-items-center rounded-[7px]"
-          style={domainChipStyle(color)}
-          aria-hidden
-        >
-          {icon}
-        </span>
-      )}
-      <span className="ml-2 min-w-0 flex-1 truncate text-left text-[11px] font-semibold text-ink-dim">
+    <div className={`relative flex w-full items-center ${compact ? "gap-1.5" : ""}`}>
+      {chip}
+      <span
+        className={
+          compact
+            ? "min-w-0 flex-1 truncate text-[10.5px] text-ink-dim"
+            : "ml-2 min-w-0 flex-1 truncate text-left text-[11px] font-semibold text-ink-dim"
+        }
+      >
         {title}
       </span>
       {badge}
@@ -102,23 +119,29 @@ export function InfoTile({
     </div>
   );
 
+  const mainValueCls = compact
+    ? `font-mono text-[14px] leading-none tabular-nums ${toneText}`
+    : `font-mono text-[23px] leading-none font-semibold tabular-nums ${toneText}`;
+
   const mainBlock = mainSlot ? (
     <div className="relative mt-1.5 w-full">{mainSlot}</div>
   ) : (
     <div className="relative mt-1.5 w-full">
       {main ? (
         <span className="flex items-baseline gap-1">
-          <span
-            className={`font-mono text-[23px] leading-none font-semibold tabular-nums ${toneText}`}
-          >
-            {main.value}
-          </span>
-          {main.unit ? <span className="text-[11px] text-ink-faint">{main.unit}</span> : null}
+          <span className={mainValueCls}>{main.value}</span>
+          {main.unit ? (
+            <span className={`${compact ? "text-[10px]" : "text-[11px]"} text-ink-faint`}>
+              {main.unit}
+            </span>
+          ) : null}
           {main.tail ? <span className="text-[10px] text-ink-faint">{main.tail}</span> : null}
         </span>
       ) : (
-        // 假事实红线：读不到 / 未就绪显示原因，绝不显示 0
-        <p className="truncate text-[11px] leading-tight text-ink-faint" title={note}>
+        <p
+          className={`truncate leading-tight text-ink-faint ${compact ? "text-[10.5px]" : "text-[11px]"}`}
+          title={note}
+        >
           {note ?? "—"}
         </p>
       )}
@@ -131,7 +154,11 @@ export function InfoTile({
       {mainBlock}
       {sub ? (
         <div
-          className="relative mt-1.5 w-full shrink-0 truncate text-[10px] leading-tight text-ink-faint"
+          className={
+            compact
+              ? "relative mt-1 w-full shrink-0 truncate text-[9.5px] leading-snug text-ink-faint"
+              : "relative mt-1.5 w-full shrink-0 truncate text-[10px] leading-tight text-ink-faint"
+          }
           title={typeof sub === "string" ? sub : undefined}
         >
           {sub}
@@ -152,8 +179,7 @@ export function InfoTile({
     </>
   );
 
-  // 顶缘域色洗光 + 底缘发丝线：与设计稿一致，正文底色仍是中性 raised
-  const wash = (
+  const wash = compact ? null : (
     <>
       <span
         aria-hidden
@@ -172,8 +198,9 @@ export function InfoTile({
     </>
   );
 
-  const shell =
-    "group relative flex h-full min-h-[104px] w-full flex-col overflow-hidden rounded-card border border-hairline-soft bg-surface-raised px-3.5 py-2.5 text-left transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-px hover:border-hairline hover:shadow-lg hover:shadow-black/10";
+  const shell = compact
+    ? "relative flex w-full flex-col overflow-hidden rounded-card border border-hairline-soft bg-surface-raised px-3 py-2.5 text-left"
+    : "group relative flex h-full min-h-[104px] w-full flex-col overflow-hidden rounded-card border border-hairline-soft bg-surface-raised px-3.5 py-2.5 text-left transition-[border-color,transform,box-shadow] duration-150 hover:-translate-y-px hover:border-hairline hover:shadow-lg hover:shadow-black/10";
 
   if (!onOpen) {
     return (

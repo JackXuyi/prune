@@ -326,7 +326,7 @@ Source version: **v0.19.0** — free, MIT, no commercial plan for the next two q
 | Memory truth, swap, leak case files | Shipped (footprint basis, victim ranking, case files) |
 | App / network / port / LAN tabs | Shipped (per-app 30-day history, network diagnosis, LAN timeline + topology) |
 | Event stream (Dynamic Island) | Shipped (4 event types, configurable thresholds) |
-| CLI + read-only MCP server | Shipped (8 tools, execution requests refused by name) |
+| CLI + read-only MCP server | Shipped (14 tools, execution requests refused by name) |
 | Activation loop | Shipped in 0.10.0 (first scan → one click → receipt; local-only counters) |
 | Windows | **Beta**: installers ship every release, core features work; the missing pieces are listed under [Platform support](#platform-support); no further port schedule committed |
 | Auto-cleanup, telemetry, cloud accounts | Not planned |

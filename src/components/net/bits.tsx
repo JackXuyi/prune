@@ -2,11 +2,14 @@ import type { ReactNode } from "react";
 
 /**
  * 网络页小件（监测 / 测试两个二级页共用）：
- * NetSectionHead、GhostButton、rpmTone、GIGABIT_BPS、splitMbps。
+ * NetSectionHead、GhostButton、rpmTone、GIGABIT_BPS。
+ * `splitMbps` 已迁至 `lib/statsReadout`（与 `splitSpeed` 并列）。
  *
  * GhostButton ≠ primitives.Btn：更密（10.5px / 无 chip 底）、带 go|stop|primary
  * 描边语义色，专供网络测试区 CTA；全局操作仍用 Btn。
  */
+
+export { splitMbps } from "../../lib/statsReadout";
 
 /** 区块标题行：11px 标题 + 右侧一行口径（勿与 settings/SectionHead 混淆） */
 export function NetSectionHead({ title, hint }: { title: string; hint: string }) {
@@ -74,9 +77,3 @@ export function rpmTone(level: string): "danger" | "warn" | "accent" | "neutral"
 
 /** 测速条的归一化参考：1 Gbps 扣 TCP/IP 头开销的实际可用带宽（~976 Mbps） */
 export const GIGABIT_BPS = (1e9 * (1 - 0.024)) / 8;
-
-/** Mbps 拆「数值 + 单位」：主读数数字单独占位，单位小一号 */
-export function splitMbps(bps: number): { value: string; unit: string } {
-  const mbps = bps / 1_000_000;
-  return { value: mbps >= 100 ? String(Math.round(mbps)) : mbps.toFixed(1), unit: "Mbps" };
-}

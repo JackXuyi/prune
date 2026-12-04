@@ -351,7 +351,7 @@ export function loadTone(ratio: number): Tone {
   return "accent";
 }
 
-/** 速率拆成「数值 + 单位」：主读数让数字自己占位，单位小一号 */
+/** 速率拆成「数值 + 单位」：主读数让数字自己占位，单位小一号（二进制 B/s） */
 export function splitSpeed(bps: number): { value: string; unit: string } {
   if (!Number.isFinite(bps) || bps < 1) return { value: "0", unit: "B/s" };
   const units = ["B/s", "KB/s", "MB/s", "GB/s"];
@@ -362,6 +362,15 @@ export function splitSpeed(bps: number): { value: string; unit: string } {
     i += 1;
   }
   return { value: v >= 100 ? String(Math.round(v)) : v.toFixed(1), unit: units[i] };
+}
+
+/**
+ * 测速专用：十进制 Mbps（≠ `splitSpeed` 的二进制 B/s）。
+ * SpeedHero / 千兆参考条用这个；监测 Ribbon 用 `splitSpeed`。
+ */
+export function splitMbps(bps: number): { value: string; unit: string } {
+  const mbps = bps / 1_000_000;
+  return { value: mbps >= 100 ? String(Math.round(mbps)) : mbps.toFixed(1), unit: "Mbps" };
 }
 
 function pending(note: string): Readout {

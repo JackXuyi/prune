@@ -206,6 +206,10 @@ const cardVariant: Record<CardVariant, string> = {
   insets: "rounded-[9px] border-hairline bg-surface-sunk",
 };
 
+/**
+ * @deprecated 域页请用 `InfoTile` / `DomainHeroShell` / `PageScrollShell`；
+ * 全仓无调用点，保留 class 表仅作 token 参考，勿在新代码引入。
+ */
 export function Card({
   variant = "base",
   className = "",

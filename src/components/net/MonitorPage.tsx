@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import type { NetTotalSample, NetTotalStatus } from "../../types/net";
 import { formatBytes, formatClock } from "../../lib/format";
@@ -6,9 +6,9 @@ import { useI18n } from "../../i18n/store";
 import { isTauri, pubIpGet } from "../../lib/ipc";
 import { useNetTotalStore, TRAFFIC_DAYS } from "../../stores/netTotalStore";
 import { formatSpeed, splitIfaces } from "../../types/net";
-import { domainChipStyle } from "../domainChip";
 import { ActivityIcon, DownloadIcon, UploadIcon } from "../icons";
 import { Badge } from "../primitives";
+import { InfoTile } from "../stats/InfoTile";
 import { Alert } from "../ui/alert";
 import { DayBars, IfaceList, AppRanking } from "./MonitorCharts";
 import { NetMonitorHero } from "./NetMonitorHero";
@@ -112,87 +112,51 @@ function Aggregates({
 
   return (
     <div className="grid grid-cols-2 gap-2.5 board-md:grid-cols-4">
-      <AggTile
+      <InfoTile
+        density="compact"
         title={t("net.agg.peak")}
         caption={t("net.agg.peakTitle")}
         color="var(--color-domain-net)"
         icon={<ActivityIcon size={12} />}
-        main={ready ? formatSpeed(sample!.peakDownBps) : "—"}
+        main={{ value: ready ? formatSpeed(sample!.peakDownBps) : "—" }}
         sub={
           ready
             ? `↑ ${formatSpeed(sample!.peakUpBps)}${sample!.peakAt ? ` · ${formatClock(sample!.peakAt)}` : ""}`
             : t("net.agg.noReading")
         }
       />
-      <AggTile
+      <InfoTile
+        density="compact"
         title={t("net.agg.avg")}
         caption={t("net.agg.avgTitle")}
         color="var(--color-domain-net)"
         icon={<ActivityIcon size={12} />}
-        main={formatSpeed(avgDown)}
+        main={{ value: formatSpeed(avgDown) }}
         sub={`↑ ${formatSpeed(avgUp)} · ${t("net.agg.avgSub")}`}
       />
-      <AggTile
+      <InfoTile
+        density="compact"
         title={t("net.agg.today")}
         caption={t("net.agg.todayTitle")}
         color="var(--color-domain-net)"
         icon={<DownloadIcon size={12} />}
-        main={today ? formatBytes(today.downBytes) : t("net.agg.todayUnavailable")}
+        main={{ value: today ? formatBytes(today.downBytes) : t("net.agg.todayUnavailable") }}
         sub={today ? `↑ ${formatBytes(today.upBytes)}` : t("net.agg.todayNote")}
-        warn={missingPersist ? t("net.agg.notPersisted") : undefined}
+        badge={missingPersist ? <Badge tone="warn">{t("net.agg.notPersisted")}</Badge> : undefined}
       />
-      <AggTile
+      <InfoTile
+        density="compact"
         title={t("net.agg.session")}
         caption={t("net.agg.sessionTitle")}
         color="var(--color-domain-net-up)"
         icon={<UploadIcon size={12} />}
-        main={sample ? formatBytes(sample.sessionDownBytes) : "—"}
+        main={{ value: sample ? formatBytes(sample.sessionDownBytes) : "—" }}
         sub={
           sample
             ? `↑ ${formatBytes(sample.sessionUpBytes)} · ${t("net.agg.sessionSub")}`
             : t("net.agg.noReading")
         }
       />
-    </div>
-  );
-}
-
-/** 聚合磁贴：图标芯片 + 标题 + 主读数 + 一行口径（禁止无图形灰标签块） */
-function AggTile({
-  title,
-  caption,
-  color,
-  icon,
-  main,
-  sub,
-  warn,
-}: {
-  title: string;
-  caption: string;
-  color: string;
-  icon: ReactNode;
-  main: string;
-  sub: string;
-  warn?: string;
-}) {
-  return (
-    <div
-      title={caption}
-      className="rounded-card border border-hairline-soft bg-surface-raised px-3 py-2.5"
-    >
-      <div className="flex items-center gap-1.5">
-        <span
-          className="grid size-5 shrink-0 place-items-center rounded-[6px]"
-          style={domainChipStyle(color, { mix: 14, glow: false })}
-          aria-hidden
-        >
-          {icon}
-        </span>
-        <span className="min-w-0 truncate text-[10.5px] text-ink-dim">{title}</span>
-        {warn ? <Badge tone="warn">{warn}</Badge> : null}
-      </div>
-      <div className="mt-1.5 font-mono text-[14px] leading-none tabular-nums text-ink">{main}</div>
-      <div className="mt-1 truncate text-[9.5px] leading-snug text-ink-faint">{sub}</div>
     </div>
   );
 }
