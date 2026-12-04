@@ -2,6 +2,7 @@ import { useI18n } from "../../i18n/store";
 import { formatClock } from "../../lib/format";
 import { useNetDiagStore } from "../../stores/netDiagStore";
 import { rpmLevelLabel } from "../../types/net";
+import { HeroLeadStat } from "../HeroLeadStat";
 import { LegendDot, LegendRow } from "../LegendRow";
 import { Badge } from "../primitives";
 import { GhostButton, GIGABIT_BPS, rpmTone, splitMbps } from "./bits";
@@ -38,7 +39,7 @@ export function SpeedHero() {
     >
       {/* 左：主读数 + 构成条 + 图例 */}
       <div className="min-w-0">
-        <div className="flex min-h-[30px] items-baseline gap-2.5">
+        <div className="flex min-h-[30px] items-baseline">
           {speedRunning ? (
             <span className="flex items-center gap-2 text-[13px] text-ink-dim">
               <span className="relative inline-block h-1.5 w-[60px] overflow-hidden rounded-full bg-chip">
@@ -47,24 +48,34 @@ export function SpeedHero() {
               {t("net.test.heroRunning")}
             </span>
           ) : speed && down && up ? (
-            <>
-              <b className="font-mono text-[27px] leading-none font-semibold tabular-nums text-domain-net">
-                {down.value}
-                <small className="ml-0.5 text-[10px] font-medium text-ink-faint">{down.unit}</small>
-              </b>
-              <span className="font-mono text-[15px] leading-none font-semibold tabular-nums text-domain-net-up">
-                ↑ {up.value}
-                <small className="ml-0.5 text-[10px] font-medium text-ink-faint">{up.unit}</small>
-              </span>
-              <span className="min-w-0 truncate text-[10px] text-ink-faint">
-                {t("net.test.heroSource", { time: formatClock(speed.at) })}
-              </span>
-            </>
+            <HeroLeadStat
+              size="lg"
+              valueClassName="text-domain-net"
+              value={
+                <>
+                  {down.value}
+                  <small className="ml-0.5 text-[10px] font-medium text-ink-faint">{down.unit}</small>
+                </>
+              }
+              meta={
+                <>
+                  <span className="font-mono text-[15px] leading-none font-semibold tabular-nums text-domain-net-up">
+                    ↑ {up.value}
+                    <small className="ml-0.5 text-[10px] font-medium text-ink-faint">{up.unit}</small>
+                  </span>
+                  <span className="min-w-0 truncate text-[10px] text-ink-faint">
+                    {t("net.test.heroSource", { time: formatClock(speed.at) })}
+                  </span>
+                </>
+              }
+            />
           ) : (
-            <>
-              <b className="font-mono text-[27px] leading-none font-semibold text-ink-faint">—</b>
-              <span className="text-[10px] text-ink-faint">{t("net.test.heroIdle")}</span>
-            </>
+            <HeroLeadStat
+              size="lg"
+              valueClassName="text-ink-faint"
+              value="—"
+              meta={<span className="text-[10px] text-ink-faint">{t("net.test.heroIdle")}</span>}
+            />
           )}
         </div>
 

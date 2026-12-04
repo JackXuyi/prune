@@ -20,6 +20,9 @@ export interface TileMain {
  * 一行口径 10px faint；完整口径仍走 tooltip（少文字原则的兜底层）。
  * 图标位二态：百分比域传 `gaugeRatio` 渲染 MiniGauge，非百分比域
  * 传 plain 图标芯片——「环=占比」语义不被稀释。
+ *
+ * 外设卡扩展：`badge` 标题旁状态、`mainSlot` 自定义主区（分件电量环）、
+ * `footer` 底部分隔口径（顺序在 viz 之后）。
  */
 export function InfoTile({
   title,
@@ -29,8 +32,11 @@ export function InfoTile({
   gaugeRatio,
   main,
   note,
+  mainSlot,
+  badge,
   sub,
   viz,
+  footer,
   onOpen,
 }: {
   title: string;
@@ -46,10 +52,16 @@ export function InfoTile({
   main?: TileMain;
   /** main 缺省时的状态说明 */
   note?: string;
-  /** 读数下方的一行口径（10px faint，单行截断） */
+  /** 自定义主区（优先于 main/note；外设 AirPods 环等） */
+  mainSlot?: ReactNode;
+  /** 标题行右侧状态徽标（外设已连接 / 默认设备） */
+  badge?: ReactNode;
+  /** 读数下方的一行口径（10px faint，单行截断）；位于 viz 之前 */
   sub?: ReactNode;
   /** 卡底微图表位 */
   viz?: ReactNode;
+  /** viz 之后的底栏口径（带顶部分隔线） */
+  footer?: ReactNode;
   /** 存在时整卡可点（只导航，不做任何清理动作——红线不变） */
   onOpen?: () => void;
 }) {
@@ -80,6 +92,7 @@ export function InfoTile({
       <span className="ml-2 min-w-0 flex-1 truncate text-left text-[11px] font-semibold text-ink-dim">
         {title}
       </span>
+      {badge}
       {onOpen ? (
         <ChevronRightIcon
           size={11}
@@ -89,27 +102,33 @@ export function InfoTile({
     </div>
   );
 
+  const mainBlock = mainSlot ? (
+    <div className="relative mt-1.5 w-full">{mainSlot}</div>
+  ) : (
+    <div className="relative mt-1.5 w-full">
+      {main ? (
+        <span className="flex items-baseline gap-1">
+          <span
+            className={`font-mono text-[23px] leading-none font-semibold tabular-nums ${toneText}`}
+          >
+            {main.value}
+          </span>
+          {main.unit ? <span className="text-[11px] text-ink-faint">{main.unit}</span> : null}
+          {main.tail ? <span className="text-[10px] text-ink-faint">{main.tail}</span> : null}
+        </span>
+      ) : (
+        // 假事实红线：读不到 / 未就绪显示原因，绝不显示 0
+        <p className="truncate text-[11px] leading-tight text-ink-faint" title={note}>
+          {note ?? "—"}
+        </p>
+      )}
+    </div>
+  );
+
   const body = (
     <>
       {head}
-      <div className="relative mt-1.5 w-full">
-        {main ? (
-          <span className="flex items-baseline gap-1">
-            <span
-              className={`font-mono text-[23px] leading-none font-semibold tabular-nums ${toneText}`}
-            >
-              {main.value}
-            </span>
-            {main.unit ? <span className="text-[11px] text-ink-faint">{main.unit}</span> : null}
-            {main.tail ? <span className="text-[10px] text-ink-faint">{main.tail}</span> : null}
-          </span>
-        ) : (
-          // 假事实红线：读不到 / 未就绪显示原因，绝不显示 0
-          <p className="truncate text-[11px] leading-tight text-ink-faint" title={note}>
-            {note ?? "—"}
-          </p>
-        )}
-      </div>
+      {mainBlock}
       {sub ? (
         <div
           className="relative mt-1.5 w-full shrink-0 truncate text-[10px] leading-tight text-ink-faint"
@@ -119,6 +138,17 @@ export function InfoTile({
         </div>
       ) : null}
       {viz ? <div className="relative mt-auto w-full shrink-0 pt-1.5">{viz}</div> : null}
+      {footer != null ? (
+        <div className="relative mt-1.5 w-full shrink-0 border-t border-hairline-soft pt-1.5">
+          {typeof footer === "string" ? (
+            <span className="block truncate text-[10px] leading-none text-ink-faint" title={footer}>
+              {footer}
+            </span>
+          ) : (
+            footer
+          )}
+        </div>
+      ) : null}
     </>
   );
 

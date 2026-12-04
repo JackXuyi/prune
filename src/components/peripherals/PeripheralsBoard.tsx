@@ -4,11 +4,12 @@ import { formatClock } from "../../lib/format";
 import { useI18n } from "../../i18n/store";
 import type { AudioDevice, BTDevice, USBDevice } from "../../types/peripheral";
 import { Badge, Btn } from "../primitives";
-import { BatteryIcon, ChevronRightIcon, DeviceIcon, HeadphonesIcon, UsbIcon } from "../icons";
+import { BatteryIcon, DeviceIcon, HeadphonesIcon, UsbIcon } from "../icons";
 import { EmptyState } from "../EmptyArt";
 import { PageScrollShell } from "../PageScrollShell";
 import { MeterBar } from "../charts/MeterBar";
 import { domainChipStyle } from "../domainChip";
+import { InfoTile, type TileMain } from "../stats/InfoTile";
 import { MiniGauge } from "../stats/MiniGauge";
 import { useDialogA11y } from "../../lib/dialogA11y";
 import { EP_COLOR, EpRibbon } from "./EpRibbon";
@@ -185,113 +186,83 @@ function entryView(e: DeviceEntry, t: ReturnType<typeof useI18n>["t"]): EntryVie
 }
 
 /**
- * 单设备卡（对齐 InfoTile 形态）：图标芯片 + 名称 + 状态 Badge，
- * 主读数 + 一行口径 + viz；hover 出 chev，整卡可点开详情弹窗。
+ * 单设备卡：走 InfoTile 壳（洗光 / 悬停抬起 / chev），主区按源型组合。
+ * AirPods 分件最低环用 mainSlot；底栏口径走 footer（在 viz 之后）。
  */
 function DeviceCard({ entry, onOpen }: { entry: DeviceEntry; onOpen: () => void }) {
   const { t } = useI18n();
   const v = entryView(entry, t);
 
-  return (
-    <button
-      type="button"
-      onClick={onOpen}
-      title={t("peripherals.cardHint")}
-      className="group relative flex h-full min-h-[104px] w-full cursor-pointer flex-col rounded-card border border-hairline-soft bg-surface-raised px-3.5 py-2.5 text-left transition-colors hover:bg-chip/60"
-    >
-      {/* 头：图标芯片 + 名称 + 状态 Badge + hover chev */}
-      <div className="flex w-full items-center gap-2">
-        <span
-          className="grid size-[24px] shrink-0 place-items-center rounded-[7px]"
-          style={domainChipStyle(EP_COLOR)}
-          aria-hidden
-        >
-          {v.icon}
-        </span>
-        <span className="min-w-0 flex-1 truncate text-[11px] font-semibold text-ink-dim" title={v.name}>
-          {v.name}
-        </span>
-        {v.badge ? (
-          <Badge tone={v.badge.tone}>{v.badge.label}</Badge>
-        ) : null}
-        <ChevronRightIcon
-          size={12}
-          className="shrink-0 text-ink-faint opacity-0 transition-opacity group-hover:opacity-100"
-          aria-hidden
+  let main: TileMain | undefined;
+  let note: string | undefined;
+  let mainSlot: React.ReactNode | undefined;
+  let viz: React.ReactNode | undefined;
+
+  if (v.lowest != null) {
+    mainSlot = (
+      <span className="flex min-w-0 items-center">
+        <MiniGauge
+          ratio={v.lowest / 100}
+          color={v.lowest <= 20 ? "var(--color-warn)" : EP_COLOR}
+          size={34}
+          stroke={2.6}
+          icon={<BatteryIcon size={13} />}
+          ariaLabel={`${v.name} ${v.lowest}%`}
         />
-      </div>
-
-      {/* 主读数：AirPods=分件最低环 / 有主电量=MeterBar / USB=mA / 音频=方向 / 其余=— */}
-      <div className="mt-2 flex min-w-0 flex-1 items-center">
-        {v.lowest != null ? (
-          <>
-            <MiniGauge
-              ratio={v.lowest / 100}
-              color={v.lowest <= 20 ? "var(--color-warn)" : EP_COLOR}
-              size={34}
-              stroke={2.6}
-              icon={<BatteryIcon size={13} />}
-              ariaLabel={`${v.name} ${v.lowest}%`}
-            />
-            <span className="ml-2.5 font-mono text-[23px] leading-none font-semibold tabular-nums text-ink">
-              {v.lowest}
-              <span className="ml-0.5 text-[11px] font-medium text-ink-faint">%</span>
-            </span>
-          </>
-        ) : v.mainPct != null ? (
-          <span className="font-mono text-[23px] leading-none font-semibold tabular-nums text-ink">
-            {v.mainPct}
-            <span className="ml-0.5 text-[11px] font-medium text-ink-faint">%</span>
-          </span>
-        ) : entry.kind === "usb" ? (
-          <span className="font-mono text-[23px] leading-none font-semibold tabular-nums text-ink">
-            {v.powerMa != null ? (
-              <>
-                {v.powerMa}
-                <span className="ml-0.5 text-[11px] font-medium text-ink-faint">mA</span>
-              </>
-            ) : (
-              "—"
-            )}
-          </span>
-        ) : entry.kind === "audio" ? (
-          <span className="text-[17px] leading-none font-semibold text-ink">
-            {v.direction === "output" ? t("peripherals.output") : t("peripherals.input")}
-          </span>
-        ) : (
-          <span className="font-mono text-[23px] leading-none font-semibold text-ink-faint">—</span>
-        )}
-      </div>
-
-      {/* viz：分件小读数 / 主电量条（无 viz 的源不占位） */}
-      {v.parts.length > 0 ? (
-        <div className="mt-1.5 flex flex-wrap gap-x-3 gap-y-0.5">
-          {v.parts.map((p) => (
-            <span key={p.label} className="flex items-baseline gap-1 text-[10px] leading-none">
-              <span className="text-ink-faint">{p.label}</span>
-              <span className="font-mono tabular-nums text-ink-dim">{p.pct}%</span>
-            </span>
-          ))}
-        </div>
-      ) : v.mainPct != null ? (
-        <div className="mt-1.5">
-          <MeterBar
-            value={v.mainPct}
-            max={100}
-            height={3}
-            tone={v.mainPct <= 20 ? "warn" : "accent"}
-            label={`${v.name} ${v.mainPct}%`}
-          />
-        </div>
-      ) : null}
-
-      {/* 口径行（第三层文字，超出部分在弹窗里） */}
-      <div className="mt-1.5 w-full border-t border-hairline-soft pt-1.5">
-        <span className="block truncate text-[10px] leading-none text-ink-faint" title={v.caption}>
-          {v.caption}
+        <span className="ml-2.5 font-mono text-[23px] leading-none font-semibold tabular-nums text-ink">
+          {v.lowest}
+          <span className="ml-0.5 text-[11px] font-medium text-ink-faint">%</span>
         </span>
+      </span>
+    );
+    viz = (
+      <div className="flex flex-wrap gap-x-3 gap-y-0.5">
+        {v.parts.map((p) => (
+          <span key={p.label} className="flex items-baseline gap-1 text-[10px] leading-none">
+            <span className="text-ink-faint">{p.label}</span>
+            <span className="font-mono tabular-nums text-ink-dim">{p.pct}%</span>
+          </span>
+        ))}
       </div>
-    </button>
+    );
+  } else if (v.mainPct != null) {
+    main = { value: String(v.mainPct), unit: "%" };
+    viz = (
+      <MeterBar
+        value={v.mainPct}
+        max={100}
+        height={3}
+        tone={v.mainPct <= 20 ? "warn" : "accent"}
+        label={`${v.name} ${v.mainPct}%`}
+      />
+    );
+  } else if (entry.kind === "usb") {
+    if (v.powerMa != null) main = { value: String(v.powerMa), unit: "mA" };
+    else note = "—";
+  } else if (entry.kind === "audio") {
+    mainSlot = (
+      <span className="text-[17px] leading-none font-semibold text-ink">
+        {v.direction === "output" ? t("peripherals.output") : t("peripherals.input")}
+      </span>
+    );
+  } else {
+    note = "—";
+  }
+
+  return (
+    <InfoTile
+      title={v.name}
+      caption={t("peripherals.cardHint")}
+      color={EP_COLOR}
+      icon={v.icon}
+      badge={v.badge ? <Badge tone={v.badge.tone}>{v.badge.label}</Badge> : undefined}
+      main={main}
+      note={note}
+      mainSlot={mainSlot}
+      viz={viz}
+      footer={v.caption}
+      onOpen={onOpen}
+    />
   );
 }
 
