@@ -1,3 +1,5 @@
+import { useEffect, useState } from "react";
+
 import {
   cpuReadout,
   diskReadout,
@@ -7,11 +9,11 @@ import {
 } from "../lib/statsReadout";
 import { useI18n } from "../i18n/store";
 import { dayString, formatBytes, formatPercent } from "../lib/format";
+import { cutReport, isTauri, type CutReport } from "../lib/ipc";
 import { useVolumeInfo } from "../lib/useVolumeInfo";
 import { AreaChart } from "./charts/AreaChart";
 import { CountUp } from "./charts/CountUp";
 import { DotMatrix } from "./charts/DotMatrix";
-import { portDotsFromEntries } from "./ports/portDots";
 import { MeterBar } from "./charts/MeterBar";
 import { RingGauge, type RingSegment } from "./charts/RingGauge";
 import {
@@ -22,27 +24,22 @@ import {
   ScissorsIcon,
   UploadIcon,
 } from "./icons";
-import { heroDomainStyle } from "./DomainHeroShell";
 import { PageScrollShell } from "./PageScrollShell";
 import { Btn } from "./primitives";
 import { useDiskStore } from "../stores/diskStore";
 import { useMemStore } from "../stores/memStore";
 import { useNetTotalStore } from "../stores/netTotalStore";
 import { usePortStore } from "../stores/portStore";
-import {
-  localServiceEntries,
-  portConflicts,
-  type PortEntry,
-  type PortSnapshot,
-} from "../types/net";
-import { totalOf, type ProcMem } from "../types/mem";
-import { cutReport, isTauri, type CutReport } from "../lib/ipc";
+import { portConflicts } from "../types/net";
+import { totalOf } from "../types/mem";
 import { devCutReport } from "../lib/devFixture";
+import { portDotsFromEntries } from "./ports/portDots";
+import { cutEquivalence, shortName, topByCpu, topByMem } from "./stats/culprits";
+import { HeroReclaim } from "./stats/HeroReclaim";
 import { InfoTile } from "./stats/InfoTile";
+import { LocalServiceCard } from "./stats/LocalServiceCard";
 import { StatusRibbon } from "./stats/StatusRibbon";
 import { useHardwareReadouts } from "./stats/useHardwareReadouts";
-
-import { useEffect, useState } from "react";
 
 import type { DrillTab } from "../types/drill";
 
@@ -60,6 +57,7 @@ export type { DrillTab };
  * 5. **成绩单**：定高 40px 单行。
  *
  * 读数一律来自 `lib/statsReadout.ts` + 现有 store，零新增 IPC。
+ * 子块：`stats/HeroReclaim` · `stats/LocalServiceCard` · `stats/culprits`。
  */
 export function StatsBoard({
   onDrill,
@@ -354,7 +352,7 @@ export function StatsBoard({
         />
       </div>
 
-      {/* ④ 成绩单 · 定高单行 */}
+      {/* ⑤ 成绩单 · 定高单行 */}
       {cut ? (
         <div
           className="flex h-10 shrink-0 items-center gap-3 rounded-[11px] border border-hairline-soft bg-gradient-to-b from-chip-soft to-transparent bg-surface-raised px-3.5"
@@ -402,335 +400,4 @@ export function StatsBoard({
       ) : null}
     </PageScrollShell>
   );
-}
-
-/**
- * W2/D-07 本地服务卡：关注层 ∪ 冲突的常驻读数。
- *
- * - 快照为空 → 「正在采集」，不留空栏；
- * - coverage.note → 显示原因，绝不显示 0；
- * - 行文案带 pid + 项目，点一下进端口页即可复核（≤2 次点击验收）。
- */
-function LocalServiceCard({
-  ports,
-  onOpenPort,
-}: {
-  ports: PortSnapshot | null;
-  onOpenPort: (port: string) => void;
-}) {
-  const { t } = useI18n();
-
-  if (!ports) {
-    return (
-      <div className="rounded-[11px] border border-hairline-soft bg-surface-raised px-3.5 py-2.5">
-        <span className="text-[11px] font-medium tracking-wide text-ink-dim">
-          {t("stats.localService.title")}
-        </span>
-        <p className="mt-1 text-[10.5px] text-ink-faint">{t("stats.localService.collecting")}</p>
-      </div>
-    );
-  }
-
-  const watched = ports.entries.filter((e) => e.watched);
-  const conflicts = portConflicts(ports.entries);
-  const conflictPorts = new Set(conflicts.map((c) => c.port));
-  const rows = localServiceEntries(ports.entries);
-  const shown = rows.slice(0, 4);
-  const hasConflict = conflicts.length > 0;
-
-  return (
-    <div
-      className={`rounded-[11px] border bg-surface-raised px-3.5 py-2.5 ${
-        hasConflict ? "border-danger/35" : "border-hairline-soft"
-      }`}
-    >
-      <div className="flex items-baseline justify-between gap-3">
-        <span className="text-[11px] font-medium tracking-wide text-ink-dim">
-          {t("stats.localService.title")}
-        </span>
-        <span
-          className={`font-mono text-[10.5px] tabular-nums ${
-            hasConflict ? "text-danger" : "text-ink-dim"
-          }`}
-        >
-          {t("stats.localService.summary", {
-            watched: watched.length,
-            conflicts: conflicts.length,
-          })}
-        </span>
-      </div>
-
-      {ports.coverage.note ? (
-        <p className="mt-1 text-[10.5px] leading-relaxed text-warn">
-          {t("stats.localService.unreadable", { note: ports.coverage.note })}
-        </p>
-      ) : shown.length === 0 ? (
-        <p className="mt-1 text-[10.5px] text-ink-faint">{t("stats.localService.empty")}</p>
-      ) : (
-        <ul className="mt-1 space-y-0.5">
-          {shown.map((e) => (
-            <li key={`${e.port}-${e.proto}`}>
-              <button
-                type="button"
-                onClick={() => onOpenPort(String(e.port))}
-                title={t("stats.localService.rowAria", {
-                  port: e.port,
-                  comm: primaryComm(e),
-                })}
-                className="flex w-full items-center gap-2 rounded-md px-1 py-1 text-left transition-colors hover:bg-chip-hover"
-              >
-                <span
-                  className={`shrink-0 font-mono text-[11px] tabular-nums ${
-                    conflictPorts.has(e.port) ? "text-danger" : "text-ink"
-                  }`}
-                >
-                  :{e.port}
-                </span>
-                <span className="min-w-0 flex-1 truncate text-[10.5px] text-ink-dim">
-                  {primaryComm(e)}
-                  {primaryPid(e) != null ? (
-                    <span className="ml-1.5 font-mono text-[10px] text-ink-faint">
-                      {primaryPid(e)}
-                    </span>
-                  ) : null}
-                  {e.listeners[0]?.projectLabel
-                    ? ` · ${e.listeners[0].projectLabel}`
-                    : ""}
-                </span>
-                {conflictPorts.has(e.port) ? (
-                  <span className="shrink-0 rounded-full bg-danger/12 px-1.5 py-px text-[9px] font-medium text-danger">
-                    {t("stats.localService.conflictMark")}
-                  </span>
-                ) : null}
-              </button>
-            </li>
-          ))}
-          {rows.length > shown.length ? (
-            <li>
-              <button
-                type="button"
-                onClick={() => onOpenPort("")}
-                className="px-1 pt-0.5 text-[10px] text-ink-faint transition-colors hover:text-ink-dim"
-              >
-                {t("stats.localService.more", { n: rows.length - shown.length })}
-              </button>
-            </li>
-          ) : null}
-        </ul>
-      )}
-    </div>
-  );
-}
-
-/** 主展示进程名（卡里只要一个名字） */
-function primaryComm(e: PortEntry): string {
-  const b = e.listeners.find((x) => x.pid != null) ?? e.listeners[0];
-  return b?.comm || "—";
-}
-
-function primaryPid(e: PortEntry): number | null {
-  return e.listeners.find((x) => x.pid != null)?.pid ?? null;
-}
-
-/** Hero：环区+图例可点；右侧独立 CTA（D3 / D6） */
-function HeroReclaim({
-  totals,
-  segments,
-  onDrill,
-}: {
-  totals: { reclaimable: number; deadweight: number; l2: number; l3: number; l4: number };
-  segments: RingSegment[];
-  onDrill: () => void;
-}) {
-  const { t } = useI18n();
-  const isClean = totals.reclaimable <= 0;
-  const preferReview = !isClean && totals.deadweight <= 0;
-  const ctaLabel = isClean
-    ? t("stats.hero.ctaDetail")
-    : preferReview
-      ? t("stats.hero.ctaReview")
-      : t("stats.hero.ctaClean");
-  const ctaTip = isClean
-    ? t("stats.hero.cleanNote")
-    : preferReview
-      ? t("stats.hero.ctaReviewTip")
-      : t("stats.hero.ctaCleanTip");
-  const l4Tip = t("stats.hero.l4Tip", { size: formatBytes(totals.l4) });
-
-  return (
-    <div
-      className="mt-1 grid min-h-[108px] w-full grid-cols-[104px_minmax(0,1fr)] items-center gap-3 rounded-hero border px-4 py-2.5 board-sm:min-h-[132px] board-sm:grid-cols-[120px_minmax(0,1fr)_auto] board-sm:gap-4 board-sm:px-5"
-      style={heroDomainStyle("var(--color-accent)")}
-      title={l4Tip}
-    >
-      <button
-        type="button"
-        onClick={onDrill}
-        className="grid shrink-0 cursor-pointer place-items-center rounded-xl border-0 bg-transparent p-0 text-left"
-        style={{ filter: "drop-shadow(0 0 16px color-mix(in srgb, var(--color-accent) 22%, transparent))" }}
-        aria-label={t("stats.hero.aria", {
-          total: formatBytes(totals.reclaimable),
-          l1: formatBytes(totals.deadweight),
-          l2: formatBytes(totals.l2),
-          l3: formatBytes(totals.l3),
-          l4: formatBytes(totals.l4),
-        })}
-      >
-        <RingGauge segments={segments} size={112} stroke={8} gapDeg={2} className="prune-anim">
-          <span className="flex flex-col items-center">
-            <CountUp
-              value={totals.reclaimable}
-              format={formatBytes}
-              className="font-mono text-[20px] leading-none font-semibold tabular-nums text-ink"
-            />
-            <span className="mt-1 text-[9.5px] text-ink-faint">
-              {isClean ? t("stats.hero.cleanTitle") : t("stats.hero.reclaimable")}
-            </span>
-          </span>
-        </RingGauge>
-      </button>
-
-      <button
-        type="button"
-        onClick={onDrill}
-        className="min-w-0 cursor-pointer border-0 bg-transparent p-0 text-left"
-        title={t("stats.hero.title")}
-      >
-        {isClean ? (
-          <div>
-            <div className="text-[13px] font-medium text-ink">{t("stats.hero.cleanTitle")}</div>
-            <p className="mt-1 text-[10.5px] leading-relaxed text-ink-faint">{t("stats.hero.cleanNote")}</p>
-          </div>
-        ) : (
-          <>
-            <div className="grid content-start gap-1.5">
-              <TierRow
-                lv="L1"
-                label={t("stats.tier.l1")}
-                value={formatBytes(totals.deadweight)}
-                bytes={totals.deadweight}
-                max={tierMax(totals)}
-                color="var(--color-accent)"
-              />
-              <TierRow
-                lv="L2"
-                label={t("stats.tier.l2")}
-                value={formatBytes(totals.l2)}
-                bytes={totals.l2}
-                max={tierMax(totals)}
-                color="var(--color-info)"
-              />
-              <TierRow
-                lv="L3"
-                label={t("stats.tier.l3")}
-                value={formatBytes(totals.l3)}
-                bytes={totals.l3}
-                max={tierMax(totals)}
-                color="var(--color-warn)"
-              />
-            </div>
-            <p className="mt-2 text-[9.5px] leading-none text-ink-faint" title={l4Tip}>
-              {t("stats.hero.noteShort")}
-            </p>
-          </>
-        )}
-      </button>
-
-      <div className="col-span-2 flex flex-col items-stretch gap-1.5 board-sm:col-span-1 board-sm:min-w-[108px]">
-        <Btn variant={isClean ? "ghost" : "primary"} onClick={onDrill} title={ctaTip}>
-          {ctaLabel}
-        </Btn>
-        <span className="text-center text-[9.5px] leading-snug text-ink-faint">{ctaTip}</span>
-      </div>
-    </div>
-  );
-}
-
-function tierMax(totals: { deadweight: number; l2: number; l3: number; l4: number }): number {
-  return Math.max(totals.deadweight, totals.l2, totals.l3, totals.l4, 1);
-}
-
-function TierRow({
-  lv,
-  label,
-  value,
-  bytes,
-  max,
-  color,
-}: {
-  lv: string;
-  label: string;
-  value: string;
-  bytes: number;
-  max: number;
-  color: string;
-}) {
-  const share = max > 0 ? Math.max(0.02, bytes / max) : 0;
-  return (
-    <span className="grid grid-cols-[8px_16px_minmax(0,1fr)_auto] items-center gap-2 board-sm:grid-cols-[8px_16px_minmax(0,110px)_auto]" title={label}>
-      <i
-        className="size-2 shrink-0 rounded-[2.5px]"
-        style={{
-          background: color,
-          boxShadow: `0 0 6px color-mix(in srgb, ${color} 35%, transparent)`,
-        }}
-        aria-hidden
-      />
-      <span className="font-mono text-[9.5px] leading-none text-ink-faint">{lv}</span>
-      <span className="hidden h-1 overflow-hidden rounded-full bg-chip board-sm:block">
-        <i
-          className="block h-full rounded-full"
-          style={{
-            width: `${share * 100}%`,
-            background: `linear-gradient(90deg, color-mix(in srgb, ${color} 55%, transparent), color-mix(in srgb, ${color} 18%, transparent))`,
-          }}
-          aria-hidden
-        />
-      </span>
-      <span className="shrink-0 text-right font-mono text-[12.5px] font-medium tabular-nums text-ink">
-        {value}
-      </span>
-    </span>
-  );
-}
-
-function topByMem(processes: ProcMem[]): ProcMem | null {
-  if (processes.length === 0) return null;
-  let best: ProcMem | null = null;
-  let bestBytes = -1;
-  for (const p of processes) {
-    const bytes = totalOf(p);
-    if (bytes > bestBytes) {
-      best = p;
-      bestBytes = bytes;
-    }
-  }
-  return bestBytes > 0 ? best : null;
-}
-
-function topByCpu(processes: ProcMem[]): ProcMem | null {
-  let best: ProcMem | null = null;
-  let bestCpu = -1;
-  for (const p of processes) {
-    if (p.cpu == null || p.cpu <= 0) continue;
-    if (p.cpu > bestCpu) {
-      best = p;
-      bestCpu = p.cpu;
-    }
-  }
-  return best;
-}
-
-function shortName(p: ProcMem): string {
-  const raw = (p.family || p.name || "?").trim();
-  return raw.length > 18 ? `${raw.slice(0, 17)}…` : raw;
-}
-
-function cutEquivalence(totalBytes: number, t: ReturnType<typeof useI18n>["t"]): string {
-  const MOVIE = 4e9;
-  const PHOTO = 3e6;
-  if (totalBytes >= MOVIE) {
-    return t("stats.scorecard.movies", { n: Math.max(1, Math.round(totalBytes / MOVIE)) });
-  }
-  return t("stats.scorecard.photos", { n: Math.max(1, Math.round(totalBytes / PHOTO)) });
 }
