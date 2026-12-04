@@ -2,6 +2,7 @@ import { useI18n } from "../../i18n/store";
 import { formatClock } from "../../lib/format";
 import { useNetDiagStore } from "../../stores/netDiagStore";
 import { rpmLevelLabel } from "../../types/net";
+import { LegendDot, LegendRow } from "../LegendRow";
 import { Badge } from "../primitives";
 import { GhostButton, GIGABIT_BPS, rpmTone, splitMbps } from "./bits";
 
@@ -85,19 +86,19 @@ export function SpeedHero() {
           ) : null}
         </div>
 
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+        <LegendRow>
           {speedRunning ? (
             <span className="text-[9.5px] text-ink-faint">{t("net.test.heroNoIntermediate")}</span>
           ) : speed && down && up ? (
             <>
-              <LegendItem color="var(--color-domain-net)" label={t("net.down")} value={`${down.value} ${down.unit}`} />
-              <LegendItem color="var(--color-domain-net-up)" label={t("net.up")} value={`${up.value} ${up.unit}`} />
+              <LegendDot swatch="var(--color-domain-net)" label={t("net.down")} value={`${down.value} ${down.unit}`} />
+              <LegendDot swatch="var(--color-domain-net-up)" label={t("net.up")} value={`${up.value} ${up.unit}`} />
               <span className="text-[9.5px] text-ink-faint">{t("net.test.heroRef")}</span>
             </>
           ) : (
             <span className="text-[9.5px] text-ink-faint">{t("net.test.heroIdleLegend")}</span>
           )}
-        </div>
+        </LegendRow>
       </div>
 
       {/* 右：RPM 数值块 + 开始按钮 */}
@@ -138,15 +139,5 @@ export function SpeedHero() {
         </GhostButton>
       </div>
     </section>
-  );
-}
-
-function LegendItem({ color, label, value }: { color: string; label: string; value: string }) {
-  return (
-    <span className="flex items-center gap-1.5 text-[9.5px] text-ink-faint">
-      <span className="size-[7px] shrink-0 rounded-[2px]" style={{ background: color }} aria-hidden />
-      {label}
-      <b className="font-mono text-[10px] font-medium tabular-nums text-ink-dim">{value}</b>
-    </span>
   );
 }

@@ -1,6 +1,8 @@
 import { useI18n } from "../../i18n/store";
 import { formatBytes, formatPercent, formatRelative } from "../../lib/format";
 import type { MemSnapshot } from "../../types/mem";
+import { DomainHeroShell } from "../DomainHeroShell";
+import { LegendDot, LegendRow } from "../LegendRow";
 import { RingGauge } from "../charts/RingGauge";
 
 /**
@@ -32,16 +34,7 @@ export function MemHero({ snapshot }: { snapshot: MemSnapshot }) {
     "repeating-linear-gradient(45deg, var(--color-hatch) 0 3px, transparent 3px 6px)";
 
   return (
-    <section
-      className="relative flex shrink-0 items-center gap-4 overflow-hidden rounded-[16px] border px-[18px] py-3"
-      style={{
-        borderColor: "color-mix(in srgb, var(--color-info) 26%, transparent)",
-        backgroundImage:
-          "linear-gradient(120deg, color-mix(in srgb, var(--color-info) 9%, transparent), color-mix(in srgb, var(--color-info) 2%, transparent) 46%, transparent 76%)",
-        backgroundColor: "var(--color-surface-raised)",
-      }}
-      title={t("memory.hero.usedTip")}
-    >
+    <DomainHeroShell domainColor="var(--color-info)" title={t("memory.hero.usedTip")}>
       <div className="min-w-0 flex-1">
         {/* 主读数行：只有一个大数字，其余进图例与状态带 */}
         <div className="flex items-baseline gap-2.5">
@@ -90,7 +83,7 @@ export function MemHero({ snapshot }: { snapshot: MemSnapshot }) {
         </div>
 
         {/* 图例：色块 + 值；压缩只在有口径时出现且注明「已含在已用内」 */}
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+        <LegendRow>
           {used != null ? (
             <LegendDot
               swatch="var(--color-info)"
@@ -121,32 +114,12 @@ export function MemHero({ snapshot }: { snapshot: MemSnapshot }) {
             value={formatBytes(freeBytes)}
             tip={t("memory.hero.availableTip", { free: formatBytes(freeBytes) })}
           />
-        </div>
+        </LegendRow>
       </div>
 
       {/* 压力环：kernel 1/4 → 环心 25；occupancy → 环心占用率 */}
       {pressure ? <PressureRing pressure={pressure} /> : null}
-    </section>
-  );
-}
-
-function LegendDot({
-  swatch,
-  label,
-  value,
-  tip,
-}: {
-  swatch: string;
-  label: string;
-  value: string;
-  tip: string;
-}) {
-  return (
-    <span className="flex items-center gap-1.5 text-[9.5px] text-ink-faint" title={tip}>
-      <em className="size-[7px] shrink-0 rounded-[2px]" style={{ background: swatch }} aria-hidden />
-      {label}
-      <b className="font-mono text-[10.5px] font-medium tabular-nums text-ink-dim">{value}</b>
-    </span>
+    </DomainHeroShell>
   );
 }
 

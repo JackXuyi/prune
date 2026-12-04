@@ -1,6 +1,8 @@
 import { useI18n } from "../../i18n/store";
 import { formatClock } from "../../lib/format";
 import { kindLabel, type LanSnapshot } from "../../types/lan";
+import { DomainHeroShell } from "../DomainHeroShell";
+import { LegendDot, LegendRow } from "../LegendRow";
 import { DotMatrix } from "../charts/DotMatrix";
 import { RefreshIcon } from "../icons";
 
@@ -50,15 +52,7 @@ export function LanHero({
   const scanMs = (snapshot.scanMs / 1000).toFixed(1);
 
   return (
-    <section
-      className="relative flex h-[128px] shrink-0 items-center gap-4 overflow-hidden rounded-[16px] border px-[18px] py-3"
-      style={{
-        borderColor: `color-mix(in srgb, ${domainColor} 26%, transparent)`,
-        backgroundImage: `linear-gradient(120deg, color-mix(in srgb, ${domainColor} 9%, transparent), color-mix(in srgb, ${domainColor} 2%, transparent) 46%, transparent 76%)`,
-        backgroundColor: "var(--color-surface-raised)",
-      }}
-      title={t("lan.hero.tip")}
-    >
+    <DomainHeroShell domainColor={domainColor} height={128} title={t("lan.hero.tip")}>
       <div className="min-w-0 flex-1">
         <div className="flex items-baseline gap-2.5">
           <span className="font-mono text-[25px] leading-none font-semibold tabular-nums text-ink">
@@ -79,13 +73,13 @@ export function LanHero({
           ariaLabel={t("lan.hero.dotAria", { self, router, inbound, online: otherOnline, offline })}
           items={dots}
         />
-        <div className="mt-2 flex flex-wrap gap-x-3 gap-y-1">
+        <LegendRow>
           <LegendDot swatch="var(--color-accent)" label={t("lan.hero.legendSelf")} value={self} />
           <LegendDot swatch="var(--color-info)" label={t("lan.hero.legendRouter")} value={router} />
           <LegendDot swatch="var(--color-warn)" label={t("lan.hero.legendInbound")} value={inbound} />
           <LegendDot swatch="var(--color-chip)" label={t("lan.hero.legendOnline")} value={otherOnline} />
           <LegendDot swatch="var(--color-hatch)" label={t("lan.hero.legendOffline")} value={offline} />
-        </div>
+        </LegendRow>
       </div>
 
       {/* 网段 / 扫描口径块 + 唯一执行入口 */}
@@ -119,24 +113,6 @@ export function LanHero({
           {scanning ? t("common.progress.scanning") : t("lan.scan")}
         </button>
       </div>
-    </section>
-  );
-}
-
-function LegendDot({
-  swatch,
-  label,
-  value,
-}: {
-  swatch: string;
-  label: string;
-  value: number;
-}) {
-  return (
-    <span className="flex items-center gap-1.5 text-[9.5px] text-ink-faint">
-      <em className="size-[7px] shrink-0 rounded-[2px]" style={{ background: swatch }} aria-hidden />
-      {label}
-      <b className="font-mono text-[10.5px] font-medium tabular-nums text-ink-dim">{value}</b>
-    </span>
+    </DomainHeroShell>
   );
 }
