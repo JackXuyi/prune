@@ -1,0 +1,85 @@
+name: Verify frontend + Rust gates
+description: >
+  版本三处一致、文档诚信、pnpm build，以及 prune-core/cli 的 fmt / clippy / test。
+  ci.yml 与 release.yml verify 共用；签名预检仍留在 release。
+
+inputs:
+  node-version:
+    description: Node.js 主版本
+    required: false
+    default: "22"
+  check-tag-version:
+    description: 为 true 时校验 refs/tags/v* 与 package.json 版本一致（发版用）
+    required: false
+    default: "false"
+  rust-cache-key:
+    description: swatinem/rust-cache shared-key
+    required: false
+    default: verify-linux-tests
+
+runs:
+  using: composite
+  steps:
+    - uses: pnpm/action-setup@v4
+      with:
+        version: 11
+
+    - uses: actions/setup-node@v4
+      with:
+        node-version: ${{ inputs.node-version }}
+        cache: pnpm
+
+    - name: Install frontend dependencies
+      shell: bash
+      run: pnpm install --frozen-lockfile
+
+    - name: Check version consistency
+      shell: bash
+      env:
+        CHECK_TAG_VERSION: ${{ inputs.check-tag-version }}
+      run: |
+        V_PKG=$(node -p "require('./package.json').version")
+        V_TAURI=$(node -p "require('./src-tauri/tauri.conf.json').version")
+        V_CARGO=$(grep -m1 '^version' src-tauri/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
+        echo "package.json=$V_PKG tauri.conf.json=$V_TAURI Cargo.toml=$V_CARGO"
+        if [ "$V_PKG" != "$V_TAURI" ] || [ "$V_PKG" != "$V_CARGO" ]; then
+          echo "::error::版本号不一致，请先执行 pnpm bump <patch|minor|major|x.y.z>"
+          exit 1
+        fi
+        if [[ "$CHECK_TAG_VERSION" == "true" && "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "v$V_PKG" ]]; then
+          echo "::error::tag $GITHUB_REF_NAME 与版本号 v$V_PKG 不匹配"
+          exit 1
+        fi
+        echo "OK: v$V_PKG"
+
+    - name: Docs honesty (MCP reconciliation + exclusivity sweep)
+      shell: bash
+      run: node scripts/check-docs-honesty.mjs
+
+    - name: Typecheck & build frontend
+      shell: bash
+      run: pnpm build
+
+    # fmt / clippy 门禁：必须同时装 rustfmt + clippy（release 曾漏 rustfmt component）
+    - uses: dtolnay/rust-toolchain@stable
+      with:
+        components: rustfmt, clippy
+
+    - name: Rust fmt check
+      shell: bash
+      run: cargo fmt --all -- --check
+
+    - uses: swatinem/rust-cache@v2
+      with:
+        workspaces: |
+          . -> target
+        shared-key: ${{ inputs.rust-cache-key }}
+
+    - name: Rust clippy (-D warnings)
+      shell: bash
+      run: cargo clippy -p prune-core -p prune-cli --all-targets -- -D warnings
+
+    # --no-fail-fast：一次报全失败用例；退出码仍非 0
+    - name: Rust unit tests (prune-core + prune-cli)
+      shell: bash
+      run: cargo test -p prune-core -p prune-cli --no-fail-fast

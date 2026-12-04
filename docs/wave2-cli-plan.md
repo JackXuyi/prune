@@ -1,8 +1,8 @@
 # Wave 2（CLI 深化）收尾方案
 
-> 状态：方案定稿（2026-11-18），待实施。
+> 状态：已实施（2026-11-18；§9 落地清单与验收全绿；W2-B `find_watch_ports_upward` / `cwd_watch_ports` 已在库）。
 > 上游：`prune-roadmap-2027-dev-first.md` §8.2（Wave 2 原计划）。
-> 性质：**不是从零实施方案**。代码考古发现 Wave 2 主体已随 v0.14.0 提前落地，本文只对真实缺口立项。
+> 性质：**不是从零实施方案**。代码考古发现 Wave 2 主体已随 v0.14.0 提前落地，本文只对真实缺口立项并已收尾。
 
 ## 1. 背景
 
@@ -21,8 +21,8 @@
 | D-07 端口前置 | 菜单栏→看到 pid+项目目录 ≤2 次点击 | StatsBoard 冲突排序卡；MenuBarPanel「本地服务」段（冲突行置顶）；MainWindow `ui://focus` 端口深链预填定位 | ✅ 完成 |
 | D-08 项目账本 | 每项目「30 天涨 X GB」可回溯目录 | `project_day` 表 + `build_trends` + `cmd_projects`（读 GUI/扫描同一张表，CLI 不触发扫描——账本是历史记录不是现场重算） | ✅ 完成 |
 | D-09 `prune.toml` | 损坏回落默认并告知；无配置行为不变 | `prune_toml.rs` 1095 行：5 键白名单（`ignore.projects/paths`、`thresholds.deps_warn_gb/stale_days`、`watch.ports`）、手写 TOML 子集、语法超子集整份忽略、键越界单键回落，均带 ConfigNote 告知；消费方 `disk/mod.rs`（ProjectConfigs::collect）、`disk/project.rs`、`net/ports.rs`（collect_watch_ports）；GUI 设置页「复制模板」+ PortList 空闲关注端口显示 | ✅ 完成 |
-| D-10 `prune watch` | 不写 launchd；退出无残留 | `watch.rs` 652 行：cpu/mem/port/disk 四 Kind、JSONL、`--once`、`--fail-on-warn`、warn 即退出码 10；判据复用 `prune_core::island` 同款监视器；头注释三条边界（不装后台/不写日志/只读） | 🟡 主体完成，缺口见 §3.2 |
-| D-11 MCP 12 + 冻结 | 只读断言存；门禁覆盖 12 个 | 12 工具；`mcp-tools.v1.json` 快照 + 逐字段对账测试（mcp.rs:981-994，改工具必须同批更新快照）；15 个测试含执行动词显式拒绝 | 🟡 冻结成立，口径未同步 |
+| D-10 `prune watch` | 不写 launchd；退出无残留 | `watch.rs`：cpu/mem/port/disk 四 Kind、JSONL、`--once`、`--fail-on-warn`、warn 即退出码 10；判据复用 `prune_core::island` 同款监视器；头注释三条边界（不装后台/不写日志/只读）；W2-B 已接 CWD `watch.ports`（`cwd_watch_ports` / `watchedExtra`） | ✅ 完成（含 §3.2 / §9） |
+| D-11 MCP 12 + 冻结 | 只读断言存；门禁覆盖 12 个 | 现 14 工具；`mcp-tools.v1.json` 快照 + 逐字段对账；执行动词显式拒绝；README / check:docs 三处对账 | ✅ 完成（口径已同步） |
 | D-12 编辑器集成 | G2 门禁通过才做 | G2 = 2027-05-31 征募样本 ≥50 且 7 天内 ≥3 次调用 ≥30%——远未开始 | ❌ 按门禁设计不做 |
 
 CLI 测试基线：`cargo test -p prune-cli` 50 通过 0 失败。

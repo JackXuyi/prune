@@ -39,40 +39,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      # pnpm 必须 >= 10：pnpm-workspace.yaml 里只有 allowBuilds（pnpm 10+ 才认的配置键），
-      # 没有 packages 字段，pnpm 9 会直接报 "packages field missing or empty" 并中止。
-      # 版本对齐 .workflow/prune-ci.yml（Gitee Go 同样用 pnpm@11）。
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check version consistency
-        run: |
-          V_PKG=$(node -p "require('./package.json').version")
-          V_TAURI=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          V_CARGO=$(grep -m1 '^version' src-tauri/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
-          echo "package.json=$V_PKG tauri.conf.json=$V_TAURI Cargo.toml=$V_CARGO"
-          if [ "$V_PKG" != "$V_TAURI" ] || [ "$V_PKG" != "$V_CARGO" ]; then
-            echo "::error::版本号不一致，请先执行 pnpm bump <patch|minor|major|x.y.z>"
-            exit 1
-          fi
-          if [[ "$GITHUB_REF" == refs/tags/v* && "$GITHUB_REF_NAME" != "v$V_PKG" ]]; then
-            echo "::error::tag $GITHUB_REF_NAME 与版本号 v$V_PKG 不匹配"
-            exit 1
-          fi
-          echo "OK: v$V_PKG"
-
-      # macOS 签名材料自检：宁可在这里 2 秒失败，也不要等三平台各编 2 分钟 Rust
-      # 才倒在 codesign 前面。openssl 能验完 CI 真正关心的三件事：
-      # 是不是合法 PKCS#12、密码对不对、有没有私钥。
+      # macOS 签名材料自检：宁可在这里 2 秒失败，也不要等前端/Rust 白跑。
+      # openssl 验三件事：合法 PKCS#12、密码对、含私钥。
       - name: Preflight macOS signing secrets
         shell: bash
         env:
@@ -131,8 +99,7 @@ jobs:
           echo "OK: p12 合法 / 密码正确 / 含私钥 / identity=${SIGN_IDENTITY}"
 
       # updater 升级包签名密钥自检：bundle 开了 createUpdaterArtifacts 后，
-      # 没有私钥 tauri 会在签名阶段直接失败。宁可在这里 2 秒报清楚原因，
-      # 也不要等三平台 Rust 编译完才倒在 .sig 生成上。
+      # 没有私钥 tauri 会在签名阶段直接失败。
       - name: Preflight updater signing key
         env:
           UPDATER_KEY: ${{ secrets.TAURI_SIGNING_PRIVATE_KEY }}
@@ -144,47 +111,14 @@ jobs:
           fi
           echo "OK: TAURI_SIGNING_PRIVATE_KEY 已配置（password ${UPDATER_KEY_PASSWORD:+已设置}${UPDATER_KEY_PASSWORD:-为空，对应无密码密钥}）"
 
-      # 文档诚信门禁（M1）：MCP 工具三处对账（run_tool ↔ tool_defs ↔ README）
-      # + 排他表述 sweep（README/CHANGELOG/spec，DP-4 裁 A）。纯静态解析零构建。
-      # 不只挂在 pnpm build 链里，还独立成步——CI 日志里一眼可见门禁结果。
-      - name: Docs honesty (MCP reconciliation + exclusivity sweep)
-        run: node scripts/check-docs-honesty.mjs
-
-      - name: Typecheck & build frontend
-        run: pnpm build
-
-      # ---------------------------------------------------------------------------
-      # Rust 单测门禁：prune-core（含全部安全护栏负面测试：白名单外拒绝 / home 本体
-      # 拒绝 / symlink 逃逸 / 伪造 allowed 表拒绝 / 20GB 熔断）+ prune-cli 在 Linux
-      # 上可独立编译（纯逻辑 crate，零 Tauri 依赖，rusqlite bundled 免系统库）。
-      # src-tauri 的 macOS 专属测试不在此跑：Linux 起 webkit2gtk 不划算，
-      # 其编译正确性由 bundle job 三平台覆盖。
-      # fmt / clippy 门禁（2026-11 一次性 cargo fmt --all 统一 + 35 条 clippy warning
-      # 清零后启用，-D warnings 即「有告警就红」）。clippy 只跑 Linux 可编译的
-      # prune-core / prune-cli；src-tauri 同样零告警，但需 macOS 依赖，由本地
-      # `cargo clippy --workspace --all-targets -- -D warnings` 覆盖。
-      # ---------------------------------------------------------------------------
-      - uses: dtolnay/rust-toolchain@stable
+      # 与 ci.yml 共用：版本 / 文档诚信 / 前端构建 / core+cli fmt·clippy·test
+      # （src-tauri 由后续 bundle 三平台覆盖；本机可另跑 cargo clippy --workspace）
+      - name: Verify frontend + Rust
+        uses: ./.github/actions/verify-frontend-rust
         with:
-          components: clippy
-
-      - name: Rust fmt check
-        run: cargo fmt --all -- --check
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            . -> target
-          shared-key: verify-linux-tests
-
-      - name: Rust clippy (-D warnings)
-        run: cargo clippy -p prune-core -p prune-cli --all-targets -- -D warnings
-
-      # --no-fail-fast：默认一个测试二进制失败就中止，Linux 专属的失败（本地 macOS
-      # 编译不到的 cfg 分支）只能在这里暴露，逐轮修代价太大。一次跑完所有二进制，
-      # 让一次运行报全所有失败用例；退出码仍为非 0，门禁强度不变。
-      - name: Rust unit tests (prune-core + prune-cli)
-        run: cargo test -p prune-core -p prune-cli --no-fail-fast
+          node-version: ${{ env.NODE_VERSION }}
+          check-tag-version: "true"
+          rust-cache-key: verify-linux-tests
 
   # ---------------------------------------------------------------------------
   # 三平台打包

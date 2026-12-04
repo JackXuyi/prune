@@ -1,7 +1,7 @@
 name: CI
 
 # PR / master 推送：前端 + prune-core/cli Rust 门禁。
-# 与 release.yml verify 同源（无签名预检——那是发版专属）。
+# 与 release.yml verify 共用 `.github/actions/verify-frontend-rust`（无签名预检）。
 # src-tauri 仍由 release 三平台 bundle / 本地 `cargo clippy --workspace` 覆盖。
 
 on:
@@ -28,51 +28,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - uses: pnpm/action-setup@v4
-        with:
-          version: 11
-
-      - uses: actions/setup-node@v4
+      - name: Verify frontend + Rust
+        uses: ./.github/actions/verify-frontend-rust
         with:
           node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-
-      - name: Install frontend dependencies
-        run: pnpm install --frozen-lockfile
-
-      - name: Check version consistency
-        run: |
-          V_PKG=$(node -p "require('./package.json').version")
-          V_TAURI=$(node -p "require('./src-tauri/tauri.conf.json').version")
-          V_CARGO=$(grep -m1 '^version' src-tauri/Cargo.toml | sed 's/.*"\(.*\)".*/\1/')
-          echo "package.json=$V_PKG tauri.conf.json=$V_TAURI Cargo.toml=$V_CARGO"
-          if [ "$V_PKG" != "$V_TAURI" ] || [ "$V_PKG" != "$V_CARGO" ]; then
-            echo "::error::版本号不一致，请先执行 pnpm bump <patch|minor|major|x.y.z>"
-            exit 1
-          fi
-          echo "OK: v$V_PKG"
-
-      - name: Docs honesty (MCP reconciliation + exclusivity sweep)
-        run: node scripts/check-docs-honesty.mjs
-
-      - name: Typecheck & build frontend
-        run: pnpm build
-
-      - uses: dtolnay/rust-toolchain@stable
-        with:
-          components: rustfmt, clippy
-
-      - name: Rust fmt check
-        run: cargo fmt --all -- --check
-
-      - uses: swatinem/rust-cache@v2
-        with:
-          workspaces: |
-            . -> target
-          shared-key: ci-linux-tests
-
-      - name: Rust clippy (-D warnings)
-        run: cargo clippy -p prune-core -p prune-cli --all-targets -- -D warnings
-
-      - name: Rust unit tests (prune-core + prune-cli)
-        run: cargo test -p prune-core -p prune-cli --no-fail-fast
+          rust-cache-key: ci-linux-tests
