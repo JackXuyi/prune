@@ -6,6 +6,7 @@ import type { AudioDevice, BTDevice, EpSnapshot, USBDevice } from "../../types/p
 import { Badge, Btn } from "../primitives";
 import { BatteryIcon, ChevronRightIcon, DeviceIcon, HeadphonesIcon, UsbIcon } from "../icons";
 import { EmptyState } from "../EmptyArt";
+import { PageScrollShell } from "../PageScrollShell";
 import { RibbonChip, RibbonSeg, RibbonShell, RibbonValue } from "../Ribbon";
 import { MeterBar } from "../charts/MeterBar";
 import { MiniGauge } from "../stats/MiniGauge";
@@ -47,10 +48,7 @@ export function PeripheralsBoard() {
   if (!snapshot) {
     // ui-polish-v6 P3：等待 / 开关关闭 → EmptyState（不画假设备）
     return (
-      <div
-        className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pt-3 pb-3"
-        aria-busy={enabled}
-      >
+      <PageScrollShell padding="wide" aria-busy={enabled}>
         {enabled ? (
           <EmptyState art="scan" title={t("peripherals.waiting")} />
         ) : (
@@ -68,7 +66,7 @@ export function PeripheralsBoard() {
             }
           />
         )}
-      </div>
+      </PageScrollShell>
     );
   }
 
@@ -94,7 +92,7 @@ export function PeripheralsBoard() {
   ];
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-x-hidden overflow-y-auto px-5 pt-3 pb-3">
+    <PageScrollShell padding="wide" gap="tight">
       <EpRibbon snapshot={snapshot} />
       {entries.length > 0 ? (
         <div className="grid grid-cols-1 gap-2.5 board-sm:grid-cols-2 board-md:grid-cols-3">
@@ -106,7 +104,7 @@ export function PeripheralsBoard() {
         <EmptyState art="no-device" title={t("peripherals.noneFound")} />
       )}
       {detail ? <DeviceDetailModal entry={detail} onClose={() => setDetail(null)} /> : null}
-    </div>
+    </PageScrollShell>
   );
 }
 

@@ -21,6 +21,7 @@ import {
   ScissorsIcon,
   UploadIcon,
 } from "./icons";
+import { PageScrollShell } from "./PageScrollShell";
 import { Btn } from "./primitives";
 import { useDiskStore } from "../stores/diskStore";
 import { useMemStore } from "../stores/memStore";
@@ -178,7 +179,7 @@ export function StatsBoard({
       : undefined;
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-2.5 overflow-y-auto px-5 pt-3 pb-3">
+    <PageScrollShell padding="wide" gap="tight">
       <StatusRibbon
         cpu={cpu}
         mem={mem}
@@ -400,7 +401,7 @@ export function StatsBoard({
           )}
         </div>
       ) : null}
-    </div>
+    </PageScrollShell>
   );
 }
 

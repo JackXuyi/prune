@@ -3,6 +3,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { ChevronRightIcon } from "./icons";
 import { Btn } from "./primitives";
 import { EmptyState } from "./EmptyArt";
+import { PageScrollShell } from "./PageScrollShell";
 import { Alert } from "./ui/alert";
 import { SkeletonRow } from "./ui/skeleton";
 import { PORT_COL_PROJECT, PORT_ROW_COLS, PortRow } from "./ports/PortRow";
@@ -119,7 +120,7 @@ export function PortBoard({
   }, [entries, processes]);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[9px] overflow-x-hidden overflow-y-auto px-4 pb-3.5 pt-3">
+    <PageScrollShell gap="section">
       {/* ⓪ 搜索行（M22 后无子页分段，只留端口搜索框） */}
       <div className="flex shrink-0 items-center gap-2.5">
         <input
@@ -363,6 +364,6 @@ export function PortBoard({
           )}
         </>
       )}
-    </div>
+    </PageScrollShell>
   );
 }

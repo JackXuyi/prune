@@ -6,6 +6,7 @@ import { isTauri, activationReport, reclaimPreview, reclaimExecute, diskReport, 
 import { writeClipboard } from "../lib/clipboard";
 import { useDiskStore } from "../stores/diskStore";
 import { EmptyState } from "./EmptyArt";
+import { PageScrollShell } from "./PageScrollShell";
 import { ProjectHealthCard } from "./ProjectHealthCard";
 import { StRibbon } from "./storage/StRibbon";
 import { SmartBand } from "./storage/SmartBand";
@@ -264,7 +265,7 @@ export function ReclaimBoard() {
   };
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-[9px] overflow-x-hidden overflow-y-auto px-4 pt-3">
+    <PageScrollShell gap="section">
       {/* ① 状态带：只放本页任务内读数（卷环/可用/可回收/L1；I/O 与 SMART 不进本页） */}
       <StRibbon volume={report.volume ?? null} totals={totals} />
 
@@ -441,6 +442,6 @@ export function ReclaimBoard() {
           onClose={() => setScorecard(null)}
         />
       ) : null}
-    </div>
+    </PageScrollShell>
   );
 }

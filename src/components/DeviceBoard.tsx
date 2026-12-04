@@ -6,6 +6,7 @@ import { DeviceTiles } from "./device/DeviceTiles";
 import { useDiskTelemetry } from "./device/useDiskTelemetry";
 import { LanBoard } from "./LanBoard";
 import { LanHero } from "./lan/LanHero";
+import { PageScrollShell } from "./PageScrollShell";
 import { useLanStore } from "../stores/lanStore";
 
 /**
@@ -43,15 +44,13 @@ export function DeviceBoard() {
   const lowest = lowestPowerSource(battery, accessories);
 
   return (
-    <div className="min-h-0 flex-1 overflow-x-hidden overflow-y-auto px-5 pt-3 pb-3">
-      <div className="flex flex-col gap-[9px]">
-        <DeviceRibbon temp={temp} lowest={lowest} disk={disk} snapshot={snapshot} />
-        {snapshot ? (
-          <LanHero snapshot={snapshot} scanning={scanning} onScan={() => void scan()} tone="device" />
-        ) : null}
-        <DeviceTiles battery={battery} accessories={accessories} disk={disk} />
-        <LanBoard showHeader={false} showTopoToggle={false} />
-      </div>
-    </div>
+    <PageScrollShell padding="wide" gap="section">
+      <DeviceRibbon temp={temp} lowest={lowest} disk={disk} snapshot={snapshot} />
+      {snapshot ? (
+        <LanHero snapshot={snapshot} scanning={scanning} onScan={() => void scan()} tone="device" />
+      ) : null}
+      <DeviceTiles battery={battery} accessories={accessories} disk={disk} />
+      <LanBoard showHeader={false} showTopoToggle={false} />
+    </PageScrollShell>
   );
 }

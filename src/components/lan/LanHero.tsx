@@ -2,9 +2,9 @@ import { useI18n } from "../../i18n/store";
 import { formatClock } from "../../lib/format";
 import { kindLabel, type LanSnapshot } from "../../types/lan";
 import { DomainHeroShell } from "../DomainHeroShell";
+import { HeroMetaPanel, HeroMetaRow } from "../HeroMetaPanel";
 import { LegendDot, LegendRow } from "../LegendRow";
 import { DotMatrix } from "../charts/DotMatrix";
-import { RefreshIcon } from "../icons";
 
 /**
  * 局域网 Hero（eul 重设计 · ports-eul-mockup.html 局域网子页 ②）：
@@ -83,36 +83,31 @@ export function LanHero({
       </div>
 
       {/* 网段 / 扫描口径块 + 唯一执行入口 */}
-      <div className="flex w-[176px] shrink-0 flex-col gap-1.5">
-        <div className="flex items-baseline justify-between text-[9.5px] text-ink-faint">
-          <span>{t("lan.hero.iface")}</span>
-          <b className="min-w-0 truncate pl-2 font-mono text-[10.5px] font-medium tabular-nums text-ink-dim">
-            {snapshot.iface ? `${snapshot.iface}${snapshot.cidr ? ` · ${snapshot.cidr}` : ""}` : "—"}
-          </b>
-        </div>
-        <div className="flex items-baseline justify-between text-[9.5px] text-ink-faint">
-          <span>{t("lan.hero.lastScan")}</span>
-          <b className="font-mono text-[10.5px] font-medium tabular-nums text-ink-dim">
-            {formatClock(snapshot.at)} · {scanMs}s
-          </b>
-        </div>
-        <div className="flex items-baseline justify-between text-[9.5px] text-ink-faint">
-          <span>{t("lan.hero.method")}</span>
-          <b className="pl-2 text-[10px] font-medium text-ink-dim">
-            {snapshot.scanned > 0 ? t("lan.hero.methodBoth") : t("lan.hero.methodNeighbors")}
-          </b>
-        </div>
-        <button
-          type="button"
-          onClick={onScan}
-          disabled={scanning}
-          title={t("lan.hero.scanTip")}
-          className="mt-0.5 flex h-[26px] items-center justify-center gap-1.5 rounded-[8px] border border-hairline bg-chip text-[11px] text-ink-dim transition-colors hover:text-ink disabled:opacity-40"
-        >
-          <RefreshIcon size={11} className={scanning ? "animate-spin" : ""} />
-          {scanning ? t("common.progress.scanning") : t("lan.scan")}
-        </button>
-      </div>
+      <HeroMetaPanel
+        width={176}
+        action={{
+          label: scanning ? t("common.progress.scanning") : t("lan.scan"),
+          busy: scanning,
+          onClick: onScan,
+          title: t("lan.hero.scanTip"),
+        }}
+      >
+        <HeroMetaRow
+          label={t("lan.hero.iface")}
+          value={
+            snapshot.iface ? `${snapshot.iface}${snapshot.cidr ? ` · ${snapshot.cidr}` : ""}` : "—"
+          }
+        />
+        <HeroMetaRow
+          label={t("lan.hero.lastScan")}
+          value={`${formatClock(snapshot.at)} · ${scanMs}s`}
+        />
+        <HeroMetaRow
+          label={t("lan.hero.method")}
+          value={snapshot.scanned > 0 ? t("lan.hero.methodBoth") : t("lan.hero.methodNeighbors")}
+          mono={false}
+        />
+      </HeroMetaPanel>
     </DomainHeroShell>
   );
 }

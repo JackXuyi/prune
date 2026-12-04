@@ -2,8 +2,8 @@ import { useI18n } from "../../i18n/store";
 import { formatBytes, formatRelative } from "../../lib/format";
 import type { Totals } from "../../types/disk";
 import { DomainHeroShell } from "../DomainHeroShell";
+import { HeroMetaPanel } from "../HeroMetaPanel";
 import { LegendDot, LegendRow } from "../LegendRow";
-import { RefreshIcon } from "../icons";
 import { StackBar } from "../charts/StackBar";
 
 /**
@@ -82,7 +82,14 @@ export function StHero({
       </div>
 
       {/* 扫描口径块：何时 / 耗时 / 增量 / 组数 / 重扫（重扫不改勾选，picked 由 scannedAt 变化统一重置） */}
-      <div className="flex w-[168px] shrink-0 flex-col gap-1.5">
+      <HeroMetaPanel
+        width={168}
+        action={{
+          label: scanning ? t("common.progress.scanning") : t("common.action.rescan"),
+          busy: scanning,
+          onClick: onRescan,
+        }}
+      >
         <div className="font-mono text-[13px] leading-none tabular-nums text-ink">
           {formatRelative(scannedAt, locale)}
           <span className="ml-1.5 font-sans text-[9.5px] font-normal text-ink-faint">
@@ -97,16 +104,7 @@ export function StHero({
           ) : null}
           <span className="min-w-0 truncate">{t("disk.hero.scanMeta", { n: groupCount })}</span>
         </div>
-        <button
-          type="button"
-          onClick={onRescan}
-          disabled={scanning}
-          className="mt-0.5 flex h-[26px] items-center justify-center gap-1.5 rounded-[8px] border border-hairline bg-chip text-[11px] text-ink-dim transition-colors hover:text-ink disabled:opacity-40"
-        >
-          <RefreshIcon size={11} className={scanning ? "animate-spin" : ""} />
-          {scanning ? t("common.progress.scanning") : t("common.action.rescan")}
-        </button>
-      </div>
+      </HeroMetaPanel>
     </DomainHeroShell>
   );
 }

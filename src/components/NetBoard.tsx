@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { useI18n } from "../i18n/store";
+import { PageScrollShell } from "./PageScrollShell";
 import { MonitorPage } from "./net/MonitorPage";
 import { TestPage } from "./net/TestPage";
 
@@ -20,7 +21,7 @@ export function NetBoard({ onOpenResources }: { onOpenResources: () => void }) {
 
   return (
     /* 两个二级页都整页滚动（用户反馈：站点区不允许内部滚动） */
-    <div className="flex min-h-0 flex-1 flex-col overflow-x-hidden overflow-y-auto px-4 pb-3.5 pt-3">
+    <PageScrollShell>
       <div className="mb-2.5 flex shrink-0 items-center justify-between gap-2">
         <p
           className="min-w-0 truncate text-[10.5px] text-ink-faint"
@@ -32,7 +33,7 @@ export function NetBoard({ onOpenResources }: { onOpenResources: () => void }) {
       </div>
 
       {page === "monitor" ? <MonitorPage onOpenResources={onOpenResources} /> : <TestPage />}
-    </div>
+    </PageScrollShell>
   );
 }
 

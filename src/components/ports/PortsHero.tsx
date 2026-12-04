@@ -2,9 +2,9 @@ import { useI18n } from "../../i18n/store";
 import { formatClock } from "../../lib/format";
 import type { PortSnapshot } from "../../types/net";
 import { DomainHeroShell } from "../DomainHeroShell";
+import { HeroMetaPanel, HeroMetaRow } from "../HeroMetaPanel";
 import { LegendDot, LegendRow } from "../LegendRow";
 import { DotMatrix } from "../charts/DotMatrix";
-import { RefreshIcon } from "../icons";
 
 /**
  * 端口 Hero（eul 重设计 · ports-eul-mockup.html ②）：
@@ -68,35 +68,21 @@ export function PortsHero({
       </div>
 
       {/* 扫描口径块：何时 / 耗时 / 归属 —— 重扫是显性入口（原 ⌘R 只在快捷键里） */}
-      <div className="flex w-[168px] shrink-0 flex-col gap-1.5">
-        <div className="flex items-baseline justify-between text-[9.5px] text-ink-faint">
-          <span>{t("ports.hero.scanAt")}</span>
-          <b className="font-mono text-[10.5px] font-medium tabular-nums text-ink-dim">
-            {formatClock(snapshot.at)}
-          </b>
-        </div>
-        <div className="flex items-baseline justify-between text-[9.5px] text-ink-faint">
-          <span>{t("ports.hero.scanMs")}</span>
-          <b className="font-mono text-[10.5px] font-medium tabular-nums text-ink-dim">
-            {snapshot.scanMs} ms
-          </b>
-        </div>
-        <div className="flex items-baseline justify-between text-[9.5px] text-ink-faint">
-          <span>{t("ports.hero.attribution")}</span>
-          <b className="font-mono text-[10.5px] font-medium tabular-nums text-ink-dim">
-            {snapshot.coverage.attributed} / {snapshot.coverage.listenTotal}
-          </b>
-        </div>
-        <button
-          type="button"
-          onClick={onRescan}
-          disabled={refreshing}
-          className="mt-0.5 flex h-[26px] items-center justify-center gap-1.5 rounded-[8px] border border-hairline bg-chip text-[11px] text-ink-dim transition-colors hover:text-ink disabled:opacity-40"
-        >
-          <RefreshIcon size={11} className={refreshing ? "animate-spin" : ""} />
-          {refreshing ? t("common.progress.scanning") : t("ports.hero.rescan")}
-        </button>
-      </div>
+      <HeroMetaPanel
+        width={168}
+        action={{
+          label: refreshing ? t("common.progress.scanning") : t("ports.hero.rescan"),
+          busy: refreshing,
+          onClick: onRescan,
+        }}
+      >
+        <HeroMetaRow label={t("ports.hero.scanAt")} value={formatClock(snapshot.at)} />
+        <HeroMetaRow label={t("ports.hero.scanMs")} value={`${snapshot.scanMs} ms`} />
+        <HeroMetaRow
+          label={t("ports.hero.attribution")}
+          value={`${snapshot.coverage.attributed} / ${snapshot.coverage.listenTotal}`}
+        />
+      </HeroMetaPanel>
     </DomainHeroShell>
   );
 }
