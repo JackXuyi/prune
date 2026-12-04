@@ -2,6 +2,19 @@
 
 所有可见变更记录于此。版本号由 `scripts/bump-version.mjs` 统一维护（package.json / tauri.conf.json / Cargo.toml 四文件一致：根 workspace `version` + src-tauri `[package] version`）。
 
+## 0.19.1
+
+### 组件复用收口
+
+- 域页抽出 `DomainHeroShell` / `LegendRow` / `HeroMetaPanel` / `PageScrollShell` / `SegmentedControl` / `CalloutBar` / `HeroLeadStat` / `DomainWash`
+- `InfoTile` 扩展 badge / mainSlot / footer / compact；外设卡与监测聚合格迁入；`splitMbps` 与 `splitSpeed` 并列于 `statsReadout`
+- `SpeedHero` 走 split 布局；`ProjectHealthCard` / `StatsBoard` 子块拆目录；删除无引用 `Card` 与 `StatsCard` 壳
+
+### CI 诚实性
+
+- 新增 GitHub `ci.yml`（PR / master）：文档诚信 + 前端构建 + `prune-core`/`prune-cli` fmt / clippy / test
+- Gitee `prune-ci` 同步接 Rust 门禁；抽出 `verify-frontend-rust` composite 供 ci 与 release 共用（补上 release 漏掉的 rustfmt）
+
 ## 0.19.0
 
 ### 日用端口前置 + Agent 只读归因
