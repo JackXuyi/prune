@@ -22,6 +22,7 @@ import {
   ScissorsIcon,
   UploadIcon,
 } from "./icons";
+import { heroDomainStyle } from "./DomainHeroShell";
 import { PageScrollShell } from "./PageScrollShell";
 import { Btn } from "./primitives";
 import { useDiskStore } from "../stores/diskStore";
@@ -558,11 +559,8 @@ function HeroReclaim({
 
   return (
     <div
-      className="mt-1 grid min-h-[108px] w-full grid-cols-[104px_minmax(0,1fr)] items-center gap-3 rounded-hero border border-accent/25 bg-surface-raised px-4 py-2.5 board-sm:min-h-[132px] board-sm:grid-cols-[120px_minmax(0,1fr)_auto] board-sm:gap-4 board-sm:px-5"
-      style={{
-        backgroundImage:
-          "linear-gradient(120deg, color-mix(in srgb, var(--color-accent) 10%, transparent), color-mix(in srgb, var(--color-accent) 3%, transparent) 48%, transparent 78%)",
-      }}
+      className="mt-1 grid min-h-[108px] w-full grid-cols-[104px_minmax(0,1fr)] items-center gap-3 rounded-hero border px-4 py-2.5 board-sm:min-h-[132px] board-sm:grid-cols-[120px_minmax(0,1fr)_auto] board-sm:gap-4 board-sm:px-5"
+      style={heroDomainStyle("var(--color-accent)")}
       title={l4Tip}
     >
       <button
