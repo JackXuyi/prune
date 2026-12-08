@@ -11,6 +11,7 @@ import {
   memoryReadout,
   netDirectionReadout,
 } from "../lib/statsReadout";
+import { useAppVisible } from "../lib/useAppVisible";
 import { useVolumeInfo } from "../lib/useVolumeInfo";
 import { useDiskStore } from "../stores/diskStore";
 import { useMemStore } from "../stores/memStore";
@@ -58,6 +59,9 @@ export function MenuBarPanel() {
     void refreshNet();
     setRefreshNonce((n) => n + 1);
   };
+
+  // 面板重新展示：与手动刷新同口径（只读补拍，不扫磁盘）
+  useAppVisible(onRefresh);
 
   /**
    * 贴高上报：表面容器是「自然高」（不撑满、不裁切），内容任何变化

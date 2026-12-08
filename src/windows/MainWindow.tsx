@@ -27,6 +27,7 @@ import type { NoParamKey } from "../i18n/types";
 import { formatBytes, formatRelative } from "../lib/format";
 import { useDialogA11y } from "../lib/dialogA11y";
 import { isTauri } from "../lib/ipc";
+import { useAppVisible } from "../lib/useAppVisible";
 import { useDiskStore } from "../stores/diskStore";
 import { useMemStore } from "../stores/memStore";
 import { useNetDiagStore } from "../stores/netDiagStore";
@@ -339,6 +340,43 @@ export function MainWindow() {
       setResourcesNonce((n) => n + 1);
     } else void refresh();
   };
+
+  /**
+   * App 重新展示时的软刷新：只补当前 tab 所需快照，不全局扫。
+   * 与顶栏 onRefresh 分流同源，但更克制——磁盘不全扫、LAN/站点/诊断不跑。
+   */
+  const tabRef = useRef(tab);
+  tabRef.current = tab;
+  useAppVisible(() => {
+    const cur = tabRef.current;
+    if (cur === "disk" || cur === "device") return;
+    if (cur === "ports") {
+      void refreshPorts();
+      return;
+    }
+    if (cur === "net") {
+      void refreshNetTotal();
+      void setNetTotalActive(true);
+      void setNetActive(true);
+      return;
+    }
+    if (cur === "stats") {
+      void refresh();
+      void refreshPorts();
+      void refreshNetTotal();
+      setStatsNonce((n) => n + 1);
+      return;
+    }
+    if (cur === "resources") {
+      void refresh();
+      void refreshPorts();
+      void setNetActive(true);
+      setResourcesNonce((n) => n + 1);
+      return;
+    }
+    // memory（及其他）：补一拍内存即可
+    void refresh();
+  });
   const refreshLabel =
     tab === "disk"
       ? diskScanning

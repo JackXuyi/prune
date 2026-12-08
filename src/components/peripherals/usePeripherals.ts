@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { epSnapshot, epSetActive, hwFlags, isTauri } from "../../lib/ipc";
+import { useAppVisible } from "../../lib/useAppVisible";
 import type { EpSnapshot } from "../../types/peripheral";
 
 /**
@@ -43,6 +44,11 @@ export function usePeripherals(): {
       void epSetActive(false);
     };
   }, [enabled]);
+
+  useAppVisible(() => {
+    if (!isTauri() || !enabled) return;
+    void epSnapshot().then(setSnapshot).catch(() => setSnapshot(null));
+  });
 
   return { snapshot, enabled };
 }

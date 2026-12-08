@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { diskIoSetActive, diskIoSnapshot, diskSmart, isTauri } from "../../lib/ipc";
+import { useAppVisible } from "../../lib/useAppVisible";
 import type { DiskIoSnapshot, DiskSmart } from "../../types/hardware";
 
 export interface DiskTelemetry {
@@ -41,6 +42,12 @@ export function useDiskTelemetry(): DiskTelemetry {
       void diskIoSetActive(false);
     };
   }, []);
+
+  // App 重新展示：补一拍 I/O（SMART 有 1h 后端缓存，不额外打）
+  useAppVisible(() => {
+    if (!isTauri()) return;
+    void diskIoSnapshot().then(setIo).catch(() => setIo(null));
+  });
 
   return { io, smart: smart ?? [] };
 }

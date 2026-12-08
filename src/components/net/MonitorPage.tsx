@@ -4,6 +4,7 @@ import type { NetTotalSample, NetTotalStatus } from "../../types/net";
 import { formatBytes, formatClock } from "../../lib/format";
 import { useI18n } from "../../i18n/store";
 import { isTauri, pubIpGet } from "../../lib/ipc";
+import { useAppVisible } from "../../lib/useAppVisible";
 import { useNetTotalStore, TRAFFIC_DAYS } from "../../stores/netTotalStore";
 import { formatSpeed, splitIfaces } from "../../types/net";
 import { ActivityIcon, DownloadIcon, UploadIcon } from "../icons";
@@ -180,6 +181,9 @@ function PublicIp() {
     load(false);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // App 重新展示：走缓存补拉（force=false）；用户点击仍用 force=true
+  useAppVisible(() => load(false));
 
   return (
     <div className="flex items-baseline justify-between border-b border-hairline-soft py-3">

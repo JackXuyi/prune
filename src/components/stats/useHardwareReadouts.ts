@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 
 import { cpuTempSnapshot, cpuTempSetActive, hwFlags, isTauri, powerSnapshot, powerSetActive } from "../../lib/ipc";
+import { useAppVisible } from "../../lib/useAppVisible";
 import type { CpuTempSnapshot, PowerSnapshot, PowerSource } from "../../types/hardware";
 
 export interface HardwareReadouts {
@@ -56,6 +57,13 @@ export function useHardwareReadouts(): HardwareReadouts {
       void cpuTempSetActive(false);
     };
   }, [powerEnabled, tempEnabled]);
+
+  // App 重新展示：补一拍电源/温度（不改采样门控）
+  useAppVisible(() => {
+    if (!isTauri()) return;
+    if (powerEnabled) void powerSnapshot().then(setPower).catch(() => setPower(null));
+    if (tempEnabled) void cpuTempSnapshot().then(setTemp).catch(() => setTemp(null));
+  });
 
   const battery = power?.sources.find((s) => s.kind === "battery" && s.percent != null) ?? null;
   const accessories = power?.sources.filter((s) => s.kind === "accessory" && s.percent != null) ?? [];
