@@ -2,7 +2,7 @@
  * `device` namespace：设备页 eul 式重设计（device-eul-mockup.html）。
  *
  * 结构：Ribbon 7 段（本机硬件 5 + 局域网 2）→ 设备点阵 Hero（lan.hero 复用）
- * → 磁贴 ×2（电源配件 / 磁盘 I/O·体检）→ 设备区（LanBoard 复用）。
+ * → 磁贴（已运行 / 电源配件 / 磁盘 I/O·体检）→ 设备区（LanBoard 复用）。
  *
  * 纪律：读不到显示 — 或整段隐藏；台式机无内置电池只报配件（诚实口径）。
  */
@@ -33,6 +33,11 @@ const zh = {
     rwShare: "读 {r}% · 写 {w}%",
     idle: "空闲 · 无读写",
     snapshotNote: "2.5 s 一轮快照",
+    uptimeTitle: "已运行",
+    uptimeTip:
+      "本机自上次开机以来的运行时长（sysinfo boot_time）。主读数为已运行；副文案为开机时刻。读不到显示 —，不填 0",
+    uptimeBootAt: "开机 {when}",
+    uptimeNote: "墙钟推算 · 每分钟刷新",
   },
 } as const;
 
@@ -61,6 +66,11 @@ const en: MessageTree<typeof zh> = {
     rwShare: "Read {r}% · Write {w}%",
     idle: "Idle · no reads or writes",
     snapshotNote: "2.5 s snapshot",
+    uptimeTitle: "Uptime",
+    uptimeTip:
+      "Time since last boot (sysinfo boot_time). Main readout is uptime; subtitle is boot clock. Shows — when unreadable, never a 0 placeholder",
+    uptimeBootAt: "Booted {when}",
+    uptimeNote: "Wall-clock · refreshes every minute",
   },
 };
 

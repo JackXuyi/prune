@@ -28,6 +28,8 @@ pub mod classify;
 pub mod config;
 pub mod db;
 pub mod disk;
+/// 本机开机时刻 / 已运行时长（sysinfo boot_time）
+pub mod host;
 /// Rust 侧用户可见文案表（诊断结论 / 报告 / 错误串）。逻辑与文案分家：
 /// `net::diag` 只管判阈值，翻译在 `i18n::diag_text`，两边用结构体对齐。
 pub mod i18n;

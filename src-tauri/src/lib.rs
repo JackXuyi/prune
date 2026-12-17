@@ -91,6 +91,7 @@ pub fn run() {
             commands::mem_history,
             commands::mem_refresh,
             commands::self_footprint,
+            commands::host_boot,
             commands::open_main,
             commands::kill_process,
             commands::reveal_path,

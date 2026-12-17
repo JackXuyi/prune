@@ -17,7 +17,7 @@ import { useLanStore } from "../stores/lanStore";
  * - ① DeviceRibbon 7 段整页摘要（本机硬件 5 + 局域网 2）；
  * - ② LanHero 设备点阵（tone=device 域色）——未扫描（snapshot 为 null）时不渲染，
  *   LanBoard 内的空态插画 + 扫描按钮接管，绝不渲染成「0 台设备」；
- * - ③ DeviceTiles 磁贴 ×2（电源配件 / 磁盘 I/O·体检）；
+ * - ③ DeviceTiles 磁贴（已运行 / 电源配件 / 磁盘 I/O·体检）；
  * - ④ LanBoard（showHeader=false：状态带与点阵由页面级承担，不重复画；
  *   showTopoToggle=false：拓扑入口冻结休眠——2026-11-20 / M22 / 2026-11-30 P0「停外围」；
  *   LanTopology 代码在库，勿当死代码清理；端口页局域网子页已下线，见 m22 D1）。

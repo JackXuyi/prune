@@ -152,6 +152,37 @@ export function formatSignedBytes(bytes: number | null, suffix = ""): string | n
 }
 
 /**
+ * 已运行时长（本机 uptime 秒 → 短文案）。
+ *
+ * 分档：不到 1 分 / N 分 / N 时[M 分] / N 天[M 时]。不显示秒——菜单栏与设备
+ * 磁贴都是「瞄一眼」密度，秒级跳动是噪音。null / 非法 → `—`。
+ */
+export function formatUptime(sec: number | null, locale: Locale = currentLocale()): string {
+  const { t } = i18nFor(locale);
+  if (sec == null || !Number.isFinite(sec) || sec < 0) return "—";
+  const s = Math.floor(sec);
+  if (s < 60) return t("common.time.uptimeLtMinute");
+  if (s < 3600) return t("common.time.uptimeMinutes", { n: Math.floor(s / 60) });
+  const hours = Math.floor(s / 3600);
+  const mins = Math.floor((s % 3600) / 60);
+  if (s < 86_400) {
+    return mins > 0
+      ? t("common.time.uptimeHoursMinutes", { h: hours, m: mins })
+      : t("common.time.uptimeHours", { h: hours });
+  }
+  const days = Math.floor(s / 86_400);
+  const h = Math.floor((s % 86_400) / 3600);
+  return h > 0
+    ? t("common.time.uptimeDaysHours", { d: days, h })
+    : t("common.time.uptimeDays", { d: days });
+}
+
+/** 开机时刻：复用 `MM-DD HH:mm`（两语言无歧义）。 */
+export function formatBootAt(tsSec: number | null, locale: Locale = currentLocale()): string {
+  return formatDayClock(tsSec, locale);
+}
+
+/**
  * 本地日期 `YYYY-MM-DD`。
  *
  * 必须与 Rust `prune_core::localtime::day_string` 同格式：7 日柱的键就是它，

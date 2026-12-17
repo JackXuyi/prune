@@ -331,6 +331,16 @@ export function ActivityIcon(props: IconProps) {
   );
 }
 
+/** 时钟（本机已运行 / 开机时刻） */
+export function ClockIcon(props: IconProps) {
+  return (
+    <Svg {...props}>
+      <circle cx="12" cy="12" r="9" />
+      <path d="M12 7v5l3 2" />
+    </Svg>
+  );
+}
+
 /** 路由器（网关 / LAN 层语义位）：机身 + 两颗指示灯 + 天线口 */
 export function RouterIcon(props: IconProps) {
   return (

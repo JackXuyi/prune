@@ -68,6 +68,13 @@ const zh = {
     minutesAgo: "{n} 分钟前",
     hoursAgo: "{n} 小时前",
     notDeepScanned: "尚未深探",
+    /** 本机已运行时长分档（formatUptime） */
+    uptimeLtMinute: "不到 1 分钟",
+    uptimeMinutes: "{n} 分钟",
+    uptimeHours: "{h} 小时",
+    uptimeHoursMinutes: "{h} 小时 {m} 分钟",
+    uptimeDays: "{d} 天",
+    uptimeDaysHours: "{d} 天 {h} 小时",
   },
   empty: {
     reclaim: "没有发现可回收项",
@@ -151,6 +158,12 @@ const en: MessageTree<typeof zh> = {
     minutesAgo: "{n} min ago",
     hoursAgo: "{n} h ago",
     notDeepScanned: "Not deep-scanned yet",
+    uptimeLtMinute: "under 1 min",
+    uptimeMinutes: "{n} min",
+    uptimeHours: "{h} h",
+    uptimeHoursMinutes: "{h} h {m} min",
+    uptimeDays: "{d} d",
+    uptimeDaysHours: "{d} d {h} h",
   },
   empty: {
     reclaim: "Nothing reclaimable found",

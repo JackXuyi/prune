@@ -23,6 +23,10 @@ const zh = {
   footer: {
     lastDeep: "上次深探 {when}",
     cadence: "内存 10 s · 网速 2 s",
+    /** 本机已运行；tooltip 带开机时刻 */
+    uptime: "已运行 {duration}",
+    uptimeTip: "开机于 {when}",
+    uptimeUnavailable: "已运行 —",
   },
   /** 主 CTA：读数 → 动作，只给一个去处（存储页的清理流） */
   cta: {
@@ -76,6 +80,9 @@ const en: MessageTree<typeof zh> = {
   footer: {
     lastDeep: "Last deep scan {when}",
     cadence: "Memory 10 s · network 2 s",
+    uptime: "Up {duration}",
+    uptimeTip: "Booted {when}",
+    uptimeUnavailable: "Up —",
   },
   cta: {
     scanning: "Deep scan running…",

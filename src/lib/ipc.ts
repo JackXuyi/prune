@@ -34,6 +34,7 @@ import type {
   ProcMem,
   SwapRateReport,
 } from "../types/mem";
+import type { HostBoot } from "../types/host";
 import type {
   DayTraffic,
   NetDiag,
@@ -316,6 +317,11 @@ export function portWhy(port: number): Promise<WhyVerdict> {
  */
 export function selfFootprint(): Promise<SelfFootprint> {
   return invoke<SelfFootprint>("self_footprint");
+}
+
+/** 本机开机时刻 + 已运行时长。失败由调用方显示「—」。 */
+export function hostBoot(): Promise<HostBoot> {
+  return invoke<HostBoot>("host_boot");
 }
 
 /**

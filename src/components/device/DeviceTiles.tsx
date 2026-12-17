@@ -1,6 +1,8 @@
 import { useI18n } from "../../i18n/store";
+import { formatBootAt, formatUptime } from "../../lib/format";
+import { useHostBoot } from "../../lib/useHostBoot";
 import type { PowerSource } from "../../types/hardware";
-import { BatteryIcon, DiskIcon } from "../icons";
+import { BatteryIcon, ClockIcon, DiskIcon } from "../icons";
 import { MeterBar } from "../charts/MeterBar";
 import { InfoTile } from "../stats/InfoTile";
 import { smartWorstStatus, type SmartStatus } from "./smartWorst";
@@ -9,8 +11,9 @@ import type { PowerLowest } from "./DeviceRibbon";
 import { lowestPowerSource } from "./DeviceRibbon";
 
 /**
- * 设备页磁贴 ×2（eul 重设计 · device-eul-mockup.html ③）：本机硬件细节。
+ * 设备页磁贴（eul 重设计 · device-eul-mockup.html ③）：本机硬件细节。
  *
+ * - 已运行：主读数 uptime，副文案开机时刻；读不到显示 —（始终占位，不整块隐藏）；
  * - 电源与配件：百分比域 → MiniGauge 环 + 逐设备电量条；台式机无内置电池
  *   只报配件，两者都读不到整块不渲染（隐藏是失败语义，不是 0 占位）；
  * - 磁盘 I/O · 体检：读速率主读数 + 读:写构成条（只表达此时刻占比，
@@ -36,17 +39,39 @@ export function DeviceTiles({
   const writeSum = disk.io?.disks.reduce((acc, d) => acc + d.writeKbPerSec, 0) ?? null;
   const hasDisk = disk.io != null || disk.smart.length > 0;
 
-  if (!hasPower && !hasDisk) return null;
-
   const smartWorst = smartWorstStatus(disk.smart);
 
   return (
-    <div className="grid shrink-0 grid-cols-1 gap-2.5 board-sm:grid-cols-2">
+    <div className="grid shrink-0 grid-cols-1 gap-2.5 board-sm:grid-cols-2 board-lg:grid-cols-3">
+      <UptimeTile />
       {hasPower ? (
         <PowerTile lowest={lowest!} sources={{ battery, accessories }} hasBattery={hasBattery} />
       ) : null}
       {hasDisk ? <DiskTile readSum={readSum} writeSum={writeSum} disk={disk} smartWorst={smartWorst} /> : null}
     </div>
+  );
+}
+
+function UptimeTile() {
+  const { t, locale } = useI18n();
+  const { bootAtSec, uptimeSec } = useHostBoot();
+  const duration = formatUptime(uptimeSec, locale);
+  const bootAt = formatBootAt(bootAtSec, locale);
+
+  return (
+    <InfoTile
+      title={t("device.tiles.uptimeTitle")}
+      caption={t("device.tiles.uptimeTip")}
+      color="var(--color-info)"
+      icon={<ClockIcon size={12} />}
+      main={uptimeSec != null ? { value: duration } : undefined}
+      note={uptimeSec == null ? t("common.state.unavailable") : undefined}
+      sub={
+        bootAtSec != null
+          ? t("device.tiles.uptimeBootAt", { when: bootAt })
+          : t("device.tiles.uptimeNote")
+      }
+    />
   );
 }
 

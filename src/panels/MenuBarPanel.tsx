@@ -2,9 +2,10 @@ import { useEffect, useRef, useState, type ReactNode } from "react";
 import { LeakBanner } from "../components/LeakCard";
 import { NetDirectionRow } from "../components/stats/StatsRow";
 import { PanelPortBand, PanelRings } from "../components/panel/PanelHero";
-import { formatBytes, formatRelative } from "../lib/format";
+import { formatBootAt, formatBytes, formatRelative, formatUptime } from "../lib/format";
 import { useI18n } from "../i18n/store";
 import { fireAndForget, openMain, panelFitHeight } from "../lib/ipc";
+import { useHostBoot } from "../lib/useHostBoot";
 import {
   cpuReadout,
   diskReadout,
@@ -51,6 +52,7 @@ export function MenuBarPanel() {
   const refresh = useMemStore((s) => s.refresh);
   const refreshPorts = usePortStore((s) => s.refresh);
   const refreshNet = useNetTotalStore((s) => s.refresh);
+  const { bootAtSec, uptimeSec } = useHostBoot();
 
   /** 一个按钮刷三个域：内存常采、端口重扫、网速重取快照（都是只读动作） */
   const onRefresh = () => {
@@ -157,13 +159,26 @@ export function MenuBarPanel() {
         {/* 自动升级：静默时只有一行低调的「检查更新」，发现新版才占版面 */}
         <UpdateCard />
 
-        <footer className="flex shrink-0 items-center justify-between px-3.5 pb-2.5 pt-1 text-[10px] text-ink-faint/80">
+        <footer className="flex shrink-0 flex-col gap-0.5 px-3.5 pb-2.5 pt-1 text-[10px] text-ink-faint/80">
+          <div className="flex items-center justify-between gap-2">
+            <span
+              title={
+                bootAtSec != null
+                  ? t("panel.footer.uptimeTip", { when: formatBootAt(bootAtSec, locale) })
+                  : undefined
+              }
+            >
+              {uptimeSec != null
+                ? t("panel.footer.uptime", { duration: formatUptime(uptimeSec, locale) })
+                : t("panel.footer.uptimeUnavailable")}
+            </span>
+            <span>{t("panel.footer.cadence")}</span>
+          </div>
           <span>
             {t("panel.footer.lastDeep", {
               when: formatRelative(snapshot?.deepUpdatedAt ?? null, locale),
             })}
           </span>
-          <span>{t("panel.footer.cadence")}</span>
         </footer>
       </div>
     </div>

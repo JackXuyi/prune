@@ -88,6 +88,13 @@ pub fn self_footprint(
     ))
 }
 
+/// 本机开机时刻 + 已运行时长（sysinfo）。失败返回 Err，前端显示「—」。
+/// 开机时刻进程内不变；前端可只缓存 `bootAtSec`，uptime 本地每分钟推算。
+#[tauri::command]
+pub fn host_boot() -> Result<prune_core::host::BootInfo, String> {
+    prune_core::host::collect()
+}
+
 /// 面板点击 → 打开主窗口并选中目标（可选指定 tab，或直接弹设置）。
 /// `focus` 是 W2/D-07 加的可选深链参数（如端口号）：主窗口收到 `ui://focus`
 /// 后预填对应页的定位（端口 tab 的搜索框）。缺省 = 旧行为，向后兼容。
