@@ -61,12 +61,24 @@ static MENU_NUMBERS_ENABLED: AtomicBool = AtomicBool::new(false);
 static TITLE_NET: Mutex<Option<(f64, f64)>> = Mutex::new(None);
 /// 菜单栏标题的内存缓存（已用字节）；None = 快照轮还没跑出第一拍 / 口径未知
 static TITLE_MEM: Mutex<Option<u64>> = Mutex::new(None);
+/// 最近一次真正下发到 `set_title` 的文案；相同则跳过，避免空转重绘 status item
+static LAST_TITLE: Mutex<Option<Option<String>>> = Mutex::new(None);
 /// 当前顶部图标主题（M11），启动时从 settings.json 加载
 static TRAY_THEME: AtomicU8 = AtomicU8::new(0);
 /// 宠物心情（M20）：watcher 每拍更新，动画循环逐拍读。Leisure=0
 static MOOD: AtomicU8 = AtomicU8::new(0);
 /// 最近设置的帧索引；相同帧跳过 set（往返节拍里 f1/f2 会出现两次，省 ~30% 主线程跳转）
 static LAST_FRAME: AtomicUsize = AtomicUsize::new(FRAME_STATIC);
+/// 主线程看门狗：safe mode 下禁止一切会进主线程的 tray 突变（换帧 / 标题 / tooltip）。
+///
+/// 触发条件见 [`run_watchdog`]：macOS 26 的 `NSStatusItemScene` 在高频换帧后会
+/// 把主线程钉死在 FrontBoardServices 同步等待里，点 tray 无反应。先停压、再等
+/// 心跳恢复后重建图标。
+static TRAY_SAFE_MODE: AtomicBool = AtomicBool::new(false);
+/// 看门狗发给主线程的 ping 序号；主线程执行时写回 [`HEARTBEAT_SEQ`]
+static PING_SEQ: AtomicU64 = AtomicU64::new(0);
+/// 主线程最近一次成功处理的 ping 序号（0 = 尚未收到过）
+static HEARTBEAT_SEQ: AtomicU64 = AtomicU64::new(0);
 /// 面板尺寸（与 tauri.conf.json 一致，popover 内容尺寸同源）
 ///
 /// 面板宽（与 tauri.conf.json 一致）。不加 cfg 门：`panel_fit_height` 是
@@ -268,16 +280,35 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     let numbers_on = load_menu_numbers_setting(app);
     MENU_NUMBERS_ENABLED.store(numbers_on, Ordering::Relaxed);
     // 顶部图标主题：决定 tray 初始图标与菜单勾选态（M11）
-    let theme = tray_icon::load(app);
-    TRAY_THEME.store(theme.as_u8(), Ordering::Relaxed);
+    TRAY_THEME.store(tray_icon::load(app).as_u8(), Ordering::Relaxed);
     // create 里刚设置静态原图，与哨兵一致，避免动画首轮重复 set
     LAST_FRAME.store(FRAME_STATIC, Ordering::Relaxed);
+    *LAST_TITLE.lock().unwrap_or_else(|e| e.into_inner()) = None;
 
+    install_tray(app, /*recreate=*/ false)
+}
+
+/// 安装 / 重建托盘图标。`recreate=true` 时先卸旧实例，且不重复 `manage` 菜单状态。
+///
+/// **必须在主线程可响应时调用**：内部 `TrayIconBuilder::build` 会同步等主线程。
+fn install_tray(app: &AppHandle, recreate: bool) -> tauri::Result<()> {
+    let theme = current_theme();
     let locale = crate::i18n::current(app);
     let (menu, theme_items) = build_menu(app, locale)?;
-    app.manage(TrayMenuState {
-        themes: RwLock::new(theme_items),
-    });
+
+    if let Some(state) = app.try_state::<TrayMenuState>() {
+        *state.themes.write().unwrap_or_else(|e| e.into_inner()) = theme_items;
+    } else {
+        app.manage(TrayMenuState {
+            themes: RwLock::new(theme_items),
+        });
+    }
+
+    if recreate {
+        let _ = app.remove_tray_by_id(TRAY_ID);
+        LAST_FRAME.store(FRAME_DIRTY, Ordering::Relaxed);
+        *LAST_TITLE.lock().unwrap_or_else(|e| e.into_inner()) = None;
+    }
 
     let tray = TrayIconBuilder::with_id(TRAY_ID)
         .icon(theme.static_icon())
@@ -346,7 +377,8 @@ pub fn create(app: &AppHandle) -> tauri::Result<()> {
     // 否则彩色会被系统当 alpha 掩码反色成黑白剪影。
     tray.set_icon_as_template(theme.is_template()).ok();
     eprintln!(
-        "[m13-tray] ✅ tray 已创建: theme={}（{} 帧）, 菜单栏数字={}, locale={:?}",
+        "[m13-tray] ✅ tray {} theme={}（{} 帧）, 菜单栏数字={}, locale={:?}",
+        if recreate { "已重建:" } else { "已创建:" },
         theme.id(),
         theme.frames().len(),
         MENU_NUMBERS_ENABLED.load(Ordering::Relaxed),
@@ -410,6 +442,9 @@ fn sync_checks(app: &AppHandle, active: IconTheme) {
 /// 帧率提高 1.5 倍**（满载约 23 fps）：闲 480 → 满载 43 ms（约 11 倍），
 /// 相邻档 ≈1.3~1.5 倍递减。一轮时长 = 帧数 × 本值：小猫最闲 5.8 s 一跃
 /// （悠然），满载 0.52 s 一跃（连续扑跳，且比 8 帧时顺滑得多）。
+///
+/// 真正下发到 `tokio::sleep` 的值还要再过 [`clamp_beat_ms`]：macOS 26 上
+/// 高频 `set_icon` 会把主线程钉进 `NSStatusItemScene` 同步等待，必须封顶。
 fn anim_beat_ms(usage: Option<f32>) -> u64 {
     match usage {
         None => 480, // CPU 未知：慢速但仍在跳
@@ -422,6 +457,18 @@ fn anim_beat_ms(usage: Option<f32>) -> u64 {
         Some(u) if u < 88.0 => 52,
         Some(_) => 43,
     }
+}
+
+/// 菜单栏换帧下限（毫秒）→ 上限约 5 fps。
+///
+/// 实测（macOS 26.5 / Prune 0.19.1 长跑）：满载 43 ms/帧会把主线程卡死在
+/// `NSStatusItemScene updateSettings → FBSScene performAsyncAndWait`，tray
+/// 点击无响应。5 fps 仍能分辨「闲 / 忙」，且把 status item 重绘压力砍掉约 4×。
+const ANIM_MIN_BEAT_MS: u64 = 200;
+
+/// 把档位毫秒抬到 [`ANIM_MIN_BEAT_MS`]（纯函数，方便单测）。
+fn clamp_beat_ms(ms: u64) -> u64 {
+    ms.max(ANIM_MIN_BEAT_MS)
 }
 
 /// 从共享采样状态读整机 CPU（T0：不新增 IPC、不新增事件）
@@ -560,8 +607,12 @@ fn mood_beat_ms(mood: PetMood) -> u64 {
 }
 
 /// 切到指定帧（None = 回静态原图）。失败只记日志，不 panic、不中断循环；
-/// 相同帧跳过 set。
+/// 相同帧跳过 set。safe mode 下直接返回——`set_icon` 会同步堵主线程，
+/// 主线程已挂时再调只会把 tokio worker 也钉死。
 fn set_frame(app: &AppHandle, frame: Option<usize>) {
+    if TRAY_SAFE_MODE.load(Ordering::Acquire) {
+        return;
+    }
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
@@ -596,6 +647,11 @@ fn set_frame(app: &AppHandle, frame: Option<usize>) {
 pub async fn run_anim(app: AppHandle) {
     let mut last_mood = current_mood();
     loop {
+        // 看门狗已拉闸：不再换帧，长睡等恢复（恢复后 LAST_FRAME 会被置脏）
+        if TRAY_SAFE_MODE.load(Ordering::Acquire) {
+            tokio::time::sleep(std::time::Duration::from_millis(1000)).await;
+            continue;
+        }
         if !CPU_ANIM_ENABLED.load(Ordering::Relaxed) {
             set_frame(&app, None); // 关闭：回静态原图
             tokio::time::sleep(std::time::Duration::from_millis(500)).await;
@@ -616,20 +672,21 @@ pub async fn run_anim(app: AppHandle) {
             theme.beats()
         };
         for &beat in beats {
-            // 关掉动画、换皮肤或换心情：立刻中断本轮，重新取帧集
-            if !CPU_ANIM_ENABLED.load(Ordering::Relaxed)
+            // 关掉动画、换皮肤、换心情或看门狗拉闸：立刻中断本轮
+            if TRAY_SAFE_MODE.load(Ordering::Acquire)
+                || !CPU_ANIM_ENABLED.load(Ordering::Relaxed)
                 || current_theme() != theme
                 || current_mood() != mood
             {
                 break;
             }
             set_frame(&app, Some(beat));
-            let ms = if mood_frames {
+            let raw = if mood_frames {
                 mood_beat_ms(mood)
             } else {
                 anim_beat_ms(fresh_cpu_usage(&app))
             };
-            tokio::time::sleep(std::time::Duration::from_millis(ms)).await;
+            tokio::time::sleep(std::time::Duration::from_millis(clamp_beat_ms(raw))).await;
         }
     }
 }
@@ -640,6 +697,9 @@ pub async fn run_anim(app: AppHandle) {
 /// M13-T5 起 tooltip 承载**完整**读数（下载 + 上传 + 内存）：菜单栏标题为了不
 /// 被系统隐藏，只放得下 `↓2.1M` 一个指标，剩下的在悬停时补齐。
 pub fn update_tooltip(app: &AppHandle, usage: Option<f32>) {
+    if TRAY_SAFE_MODE.load(Ordering::Acquire) {
+        return;
+    }
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
@@ -805,7 +865,13 @@ pub(crate) fn update_title_mem(app: &AppHandle, used_bytes: Option<u64>) {
 
 /// 重刷菜单栏标题。开关关闭 → 清空；macOS 写 set_title，
 /// 其它平台 set_title 无效，数字改走 tooltip（见 update_tooltip）。
+///
+/// 文案与上次相同时跳过 `set_title`：每次标题变更都会触发 status item 重绘，
+/// 在 macOS 26 的 Scene 路径上这是主线程卡死的第二压力源（仅次于换帧）。
 fn refresh_title(app: &AppHandle) {
+    if TRAY_SAFE_MODE.load(Ordering::Acquire) {
+        return;
+    }
     let Some(tray) = app.tray_by_id(TRAY_ID) else {
         return;
     };
@@ -814,9 +880,19 @@ fn refresh_title(app: &AppHandle) {
     } else {
         None
     };
-    if let Err(e) = tray.set_title(title) {
-        eprintln!("[m13-tray] 标题更新失败: {e}");
+    let mut last = LAST_TITLE.lock().unwrap_or_else(|e| e.into_inner());
+    let changed = match (&*last, &title) {
+        (Some(prev), next) => prev != next,
+        (None, _) => true,
+    };
+    if changed {
+        if let Err(e) = tray.set_title(title.clone()) {
+            eprintln!("[m13-tray] 标题更新失败: {e}");
+        } else {
+            *last = Some(title);
+        }
     }
+    drop(last);
     // tooltip 与标题同步刷新：菜单栏只放得下下载速度，上传/内存在悬停里补齐。
     // 全平台统一走这条路径（Windows 上 set_title 不渲染，tooltip 就是唯一出口）
     update_tooltip(app, current_cpu_usage(app));
@@ -1104,6 +1180,96 @@ fn position_main(app: &AppHandle, main: &WebviewWindow) {
     let _ = main.set_position(PhysicalPosition::new(x.round() as i32, y.round() as i32));
 }
 
+// ---- 主线程看门狗（macOS 26 tray 长跑卡死）----
+
+/// 单次 ping 后等待主线程回写的时长。
+const WATCHDOG_PING_WAIT_MS: u64 = 2000;
+/// 连续 miss 次数达到阈值 → 进入 safe mode（2×2s ≈ 4s 无响应）。
+const WATCHDOG_MISS_LIMIT: u32 = 2;
+/// safe mode 下周期性复述日志，避免刷屏。
+const WATCHDOG_SAFE_LOG_EVERY: u32 = 30;
+
+/// 根据「本次 ping 是否被主线程吃掉」更新 miss 计数（纯函数，单测用）。
+fn watchdog_misses(prev_misses: u32, ping_acked: bool) -> u32 {
+    if ping_acked {
+        0
+    } else {
+        prev_misses.saturating_add(1)
+    }
+}
+
+fn enter_safe_mode() {
+    if TRAY_SAFE_MODE.swap(true, Ordering::AcqRel) {
+        return;
+    }
+    eprintln!(
+        "[tray-watchdog] ⚠️ 主线程心跳丢失 —— 进入 safe mode（停换帧/停标题），\
+         疑似 NSStatusItemScene 卡死；心跳恢复后会尝试重建 tray"
+    );
+}
+
+fn exit_safe_mode() {
+    TRAY_SAFE_MODE.store(false, Ordering::Release);
+    eprintln!("[tray-watchdog] ✅ 主线程心跳恢复，已退出 safe mode");
+}
+
+/// 主线程心跳看门狗：fire-and-forget ping → 等回写 → 连续 miss 进 safe mode；
+/// 心跳恢复后卸旧 tray 再建一份，清掉可能已损坏的 NSStatusItem。
+///
+/// ping 本身是 `run_on_main_thread` 入队，**不阻塞**看门狗协程；只有重建
+/// tray 会同步等主线程，因此只在确认心跳已恢复后才做。
+pub async fn run_watchdog(app: AppHandle) {
+    let mut misses: u32 = 0;
+    let mut safe_ticks: u32 = 0;
+    // 给启动期一点缓冲：首轮 menu / 动画建完前主线程可能忙
+    tokio::time::sleep(std::time::Duration::from_secs(5)).await;
+
+    loop {
+        let ping = PING_SEQ.fetch_add(1, Ordering::Relaxed) + 1;
+        let _ = app.run_on_main_thread(move || {
+            HEARTBEAT_SEQ.store(ping, Ordering::Release);
+        });
+        tokio::time::sleep(std::time::Duration::from_millis(WATCHDOG_PING_WAIT_MS)).await;
+
+        let acked = HEARTBEAT_SEQ.load(Ordering::Acquire) >= ping;
+        misses = watchdog_misses(misses, acked);
+
+        if !acked {
+            if misses >= WATCHDOG_MISS_LIMIT {
+                enter_safe_mode();
+                safe_ticks = safe_ticks.saturating_add(1);
+                if safe_ticks == 1 || safe_ticks.is_multiple_of(WATCHDOG_SAFE_LOG_EVERY) {
+                    eprintln!(
+                        "[tray-watchdog] safe mode 持续中（miss={misses}，已 {safe_ticks} 拍）；\
+                         若点击仍无反应请重启 Prune"
+                    );
+                }
+            }
+            continue;
+        }
+
+        // 心跳正常
+        safe_ticks = 0;
+        if !TRAY_SAFE_MODE.load(Ordering::Acquire) {
+            continue;
+        }
+
+        // 从卡死恢复：重建 tray，卸掉可能已经 wedged 的 NSStatusItem
+        match install_tray(&app, /*recreate=*/ true) {
+            Ok(()) => {
+                exit_safe_mode();
+                // 立刻刷一次标题 / 静态帧，让图标回到可读态
+                refresh_title(&app);
+            }
+            Err(e) => {
+                eprintln!("[tray-watchdog] ❌ tray 重建失败（仍留在 safe mode）: {e}");
+                // 稍后再试，避免失败热循环
+                tokio::time::sleep(std::time::Duration::from_secs(10)).await;
+            }
+        }
+    }
+}
+
 /// 在 setup 中挂上「面板失焦 → 隐藏」。
 ///
 /// 带 `BLUR_GRACE_MS` 宽限期：显示后一小段时间内的失焦视为平台焦点竞态
@@ -1123,10 +1289,15 @@ pub fn attach_blur_to_hide(panel: &WebviewWindow) {
 
 #[cfg(test)]
 mod tests {
-    use super::{anim_beat_ms, compose_numbers, format_mem_gb, format_speed};
+    use super::{
+        anim_beat_ms, clamp_beat_ms, compose_numbers, format_mem_gb, format_speed, watchdog_misses,
+        ANIM_MIN_BEAT_MS, WATCHDOG_MISS_LIMIT,
+    };
 
     /// CPU 越高吃得越快：档位必须严格递减，且首尾差 ≥10 倍（M21 重标定后
     /// 实际 ~15 倍）。差太小的话菜单栏里只是一团在抖，分不出「闲」和「忙」。
+    ///
+    /// 注意：这里测的是**未钳制**的档位表；真正 sleep 走 [`clamp_beat_ms`]。
     #[test]
     fn eating_gets_faster_as_cpu_rises() {
         let mut prev = u64::MAX;
@@ -1146,6 +1317,26 @@ mod tests {
     fn unknown_cpu_keeps_chewing() {
         let ms = anim_beat_ms(None);
         assert!(ms > 0 && ms <= anim_beat_ms(Some(0.0)));
+    }
+
+    /// 降频钳制：忙档被抬到下限，闲档原样通过；下限本身就是约 5 fps
+    #[test]
+    fn beat_clamp_caps_busy_frames() {
+        assert_eq!(clamp_beat_ms(43), ANIM_MIN_BEAT_MS);
+        assert_eq!(clamp_beat_ms(120), ANIM_MIN_BEAT_MS);
+        assert_eq!(clamp_beat_ms(200), ANIM_MIN_BEAT_MS);
+        assert_eq!(clamp_beat_ms(480), 480);
+        assert!(ANIM_MIN_BEAT_MS >= 200, "上限不得高于 5 fps");
+    }
+
+    /// 看门狗 miss 计数：ack 清零，连续 miss 累加到阈值
+    #[test]
+    fn watchdog_miss_counter() {
+        assert_eq!(watchdog_misses(0, true), 0);
+        assert_eq!(watchdog_misses(3, true), 0);
+        assert_eq!(watchdog_misses(0, false), 1);
+        assert_eq!(watchdog_misses(1, false), 2);
+        assert!(watchdog_misses(1, false) >= WATCHDOG_MISS_LIMIT);
     }
 
     /// 速率格式化：<1 KB/s 归零；<10 一位小数；≥10 取整；.0 必须剥掉

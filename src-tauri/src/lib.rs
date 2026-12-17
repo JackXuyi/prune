@@ -322,6 +322,12 @@ pub fn run() {
             // 动画专用新鲜 CPU 源（M21）：1 Hz 轻采样 + EMA，让游速跟手不滞后
             tauri::async_runtime::spawn(tray::run_cpu_watch());
 
+            // 主线程心跳看门狗：macOS 26 长跑 tray 卡死时停换帧并尝试重建
+            let watchdog_handle = app.handle().clone();
+            tauri::async_runtime::spawn(async move {
+                tray::run_watchdog(watchdog_handle).await;
+            });
+
             // 面板失焦即隐藏（技术方案 §6）
             if let Some(panel) = app.get_webview_window("panel") {
                 tray::attach_blur_to_hide(&panel);
