@@ -2,6 +2,22 @@
 
 所有可见变更记录于此。版本号由 `scripts/bump-version.mjs` 统一维护（package.json / tauri.conf.json / Cargo.toml 四文件一致：根 workspace `version` + src-tauri `[package] version`）。
 
+## 0.19.2
+
+### Tray 长跑卡死
+
+- 换帧封顶约 5 fps、`set_title` 文案去重，降低 macOS 26 `NSStatusItemScene` 重绘压力
+- 主线程心跳看门狗：连续无响应进入 safe mode（停换帧/标题），心跳恢复后重建 tray
+
+### 本机已运行
+
+- 菜单栏 footer 与设备页磁贴展示已运行时长（主读数）与开机时刻（副文案 / tooltip）
+- 数据源 `sysinfo::boot_time`；挂载拉一次开机时刻，uptime 本地每分钟推算
+
+### 其它
+
+- App / 面板重新展示时按当前页软刷新只读采样
+
 ## 0.19.1
 
 ### 组件复用收口
